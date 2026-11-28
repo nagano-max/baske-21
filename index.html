@@ -344,6 +344,12 @@
       padding: 0 4px 4px;
       font-size: 11px;
       color: var(--muted);
+      gap: 6px;
+    }
+    .court-subbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     .court-subbar .all-mode-label {
       color: #7dd3fc;
@@ -845,7 +851,7 @@
     </div>
   </section>
 
-  <!-- タブ2：スタッツ画面（全期間・当日・本数別サマリー） -->
+  <!-- タブ2：スタッツ画面（全期間・当日・スタッツ用ヒートマップ） -->
   <section id="tab-stats" class="tab-view">
     <!-- 全期間ブロック（通算平均 ⇄ 通算合計） -->
     <div id="topSummaryCard" class="avg-card">
@@ -957,38 +963,20 @@
       </div>
     </div>
 
-    <!-- 本数別サマリー（1本あたり平均付き / 日付・本数を左端固定） -->
-    <div class="section-title" style="margin-top:6px;"><span>本数別サマリー（1本あたり平均付き）</span></div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th class="left sticky-col-1">日付</th>
-            <th class="sticky-col-2">本数</th>
-            <th>得点</th>
-            <th>FG成</th>
-            <th>FG試</th>
-            <th>FG%</th>
-            <th>2P成</th>
-            <th>2P試</th>
-            <th>2P%</th>
-            <th>3P成</th>
-            <th>3P試</th>
-            <th>3P%</th>
-            <th>REB</th>
-            <th>AST</th>
-            <th>STL</th>
-            <th>TO</th>
-            <th>CHG</th>
-            <th class="memo-col">自由メモ</th>
-          </tr>
-        </thead>
-        <tbody id="sessionSummaryBody"></tbody>
-      </table>
+    <!-- スタッツ用ヒートマップ（全期間 ⇄ 当日 切替付き） -->
+    <div class="court-card">
+      <div class="court-subbar">
+        <span id="statsCourtHint" class="all-mode-label">🌐 全期間ヒートマップ</span>
+        <div class="court-subbar-right">
+          <span id="statsCourtSummary" class="all-mode-label">0点 (0/0)</span>
+          <button id="toggleStatsCourtBtn" class="mode-toggle-btn" type="button">⇄ 当日へ</button>
+        </div>
+      </div>
+      <svg id="statsCourtSvg" class="court-svg" viewBox="0 0 408 358"></svg>
     </div>
   </section>
 
-  <!-- タブ3：シュート分析画面（分析ヒートマップ・エリア別・シチュエーション別） -->
+  <!-- タブ3：シュート分析画面（分析ヒートマップ・エリア別・シチュエーション別・本数別サマリー） -->
   <section id="tab-analysis" class="tab-view">
     <div class="control-card">
       <div class="row-flex">
@@ -1037,6 +1025,36 @@
           </tr>
         </thead>
         <tbody id="actionAnalysisBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 本数別サマリー（1本あたり平均付き / 日付・本数を左端固定） -->
+    <div class="section-title"><span>本数別サマリー（1本あたり平均付き）</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="left sticky-col-1">日付</th>
+            <th class="sticky-col-2">本数</th>
+            <th>得点</th>
+            <th>FG成</th>
+            <th>FG試</th>
+            <th>FG%</th>
+            <th>2P成</th>
+            <th>2P試</th>
+            <th>2P%</th>
+            <th>3P成</th>
+            <th>3P試</th>
+            <th>3P%</th>
+            <th>REB</th>
+            <th>AST</th>
+            <th>STL</th>
+            <th>TO</th>
+            <th>CHG</th>
+            <th class="memo-col">自由メモ</th>
+          </tr>
+        </thead>
+        <tbody id="sessionSummaryBody"></tbody>
       </table>
     </div>
   </section>
@@ -1316,8 +1334,9 @@
   let activeZone = null;
   let selectedActions = ['指定なし'];
   let memoSaveTimer = null;
-  let topStatsMode = 'avg';   // 'avg'（通算平均） | 'total'（通算合計）
-  let dayStatsMode = 'total'; // 'total'（当日合計） | 'avg'（当日1本平均）
+  let topStatsMode = 'avg';      // 'avg'（通算平均） | 'total'（通算合計）
+  let dayStatsMode = 'total';    // 'total'（当日合計） | 'avg'（当日1本平均）
+  let statsCourtScope = 'all';   // 'all'（全期間） | 'today'（当日）
 
   function getTodayStr() {
     const d = new Date();
@@ -1518,7 +1537,7 @@
     return { avg, total };
   }
 
-  /* 共通コートSVG描画関数（記録用・分析用の両方で利用） */
+  /* 共通コートSVG描画関数（記録用・スタッツ用・シュート分析用の3箇所で共用） */
   function drawCourtSVG(svgEl, targetRecords, onZoneClick) {
     svgEl.innerHTML = '';
 
@@ -1807,7 +1826,7 @@
     activeZone = null;
   }
 
-  /* タブ2：スタッツページの描画 */
+  /* タブ2：スタッツページの描画（全期間・当日・スタッツ用ヒートマップ） */
   function renderStatsTab(summaries, overall) {
     // 1. 全期間ブロック
     const topCard = document.getElementById('topSummaryCard');
@@ -1870,8 +1889,105 @@
     document.getElementById('dayTo').textContent = dayData.TO;
     document.getElementById('dayChg').textContent = dayData.CHG;
 
-    // 3. 本数別サマリー（日付・本数左端固定）
-    const avg = overall.avg;
+    // 3. スタッツ用ヒートマップ（全期間 ⇄ 当日）
+    const sSvg = document.getElementById('statsCourtSvg');
+    const isStatsDay = statsCourtScope === 'today';
+    const sFiltered = isStatsDay
+      ? records.filter(r => r.type === 'shot' && r.date === selectedDate)
+      : records.filter(r => r.type === 'shot');
+
+    const { totalPts, totalFgm, totalFga } = drawCourtSVG(sSvg, sFiltered, (zone, st) => {
+      const rateStr = st.a > 0 ? ((st.m / st.a) * 100).toFixed(1) + '%' : '記録なし';
+      showToast(`${zone.id}. ${zone.name}：${st.m}/${st.a}（${rateStr}）`);
+    });
+
+    const sHintEl = document.getElementById('statsCourtHint');
+    const sSumEl = document.getElementById('statsCourtSummary');
+    const sToggleBtn = document.getElementById('toggleStatsCourtBtn');
+    const sPct = totalFga > 0 ? ((totalFgm / totalFga) * 100).toFixed(1) + '%' : '0.0%';
+
+    sHintEl.classList.remove('all-mode-label', 'day-mode-label');
+    sSumEl.classList.remove('all-mode-label', 'day-mode-label');
+
+    if (isStatsDay) {
+      sHintEl.textContent = `📅 当日ヒートマップ（${selectedDate}）`;
+      sHintEl.classList.add('day-mode-label');
+      sSumEl.textContent = `${totalPts}点 (${totalFgm}/${totalFga} / ${sPct})`;
+      sSumEl.classList.add('day-mode-label');
+      sToggleBtn.textContent = '⇄ 全期間へ';
+    } else {
+      sHintEl.textContent = '🌐 全期間ヒートマップ';
+      sHintEl.classList.add('all-mode-label');
+      sSumEl.textContent = `${totalPts}点 (${totalFgm}/${totalFga} / ${sPct})`;
+      sSumEl.classList.add('all-mode-label');
+      sToggleBtn.textContent = '⇄ 当日へ';
+    }
+  }
+
+  /* タブ3：シュート分析ページの描画（分析ヒートマップ＋エリア別＋シチュエーション別＋本数別サマリー） */
+  function renderAnalysisTab(summaries, avg) {
+    const scope = document.getElementById('analysisScope').value;
+    let filtered = records.filter(r => r.type === 'shot');
+    let scopeTitle = '🌐 全期間・全シュートヒートマップ';
+
+    if (scope === 'today') {
+      filtered = filtered.filter(r => r.date === selectedDate);
+      scopeTitle = `📅 当日ヒートマップ（${selectedDate}）`;
+    } else if (scope === 'session') {
+      if (selectedSession === 'all') {
+        filtered = filtered.filter(r => r.date === selectedDate);
+        scopeTitle = `📅 当日全本数ヒートマップ（${selectedDate}）`;
+      } else {
+        filtered = filtered.filter(r => r.date === selectedDate && Number(r.session) === Number(selectedSession));
+        scopeTitle = `🏀 本数別ヒートマップ（${selectedDate} / ${selectedSession}本目）`;
+      }
+    }
+
+    // 1. 分析用ヒートマップ描画
+    const aSvg = document.getElementById('analysisCourtSvg');
+    const { totalPts, totalFgm, totalFga } = drawCourtSVG(aSvg, filtered, (zone, st) => {
+      const rateStr = st.a > 0 ? ((st.m / st.a) * 100).toFixed(1) + '%' : '記録なし';
+      showToast(`${zone.id}. ${zone.name}：${st.m}/${st.a}（${rateStr}）`);
+    });
+
+    const totalPct = totalFga > 0 ? ((totalFgm / totalFga) * 100).toFixed(1) + '%' : '0.0%';
+    document.getElementById('analysisCourtHint').textContent = scopeTitle;
+    document.getElementById('analysisCourtSummary').textContent = `${totalPts}点 (${totalFgm}/${totalFga} / ${totalPct})`;
+
+    // 2. エリア別（コート位置・シュート種別は非表示）
+    const zBody = document.getElementById('zoneAnalysisBody');
+    zBody.innerHTML = '';
+    ZONES.forEach(z => {
+      const list = filtered.filter(r => Number(r.zoneId) === z.id);
+      const a = list.length;
+      const m = list.filter(r => r.made).length;
+      const pct = a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '-';
+      zBody.innerHTML += `<tr>
+        <td>${z.id}</td>
+        <td class="left">${z.name}</td>
+        <td>${m}</td>
+        <td>${a}</td>
+        <td>${pct}</td>
+      </tr>`;
+    });
+
+    // 3. プレイシチュエーション別（区分は非表示）
+    const aBody = document.getElementById('actionAnalysisBody');
+    aBody.innerHTML = '';
+    ACTIONS.forEach(act => {
+      const list = filtered.filter(r => getRecordActions(r).includes(act));
+      const a = list.length;
+      const m = list.filter(r => r.made).length;
+      const pct = a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '-';
+      aBody.innerHTML += `<tr>
+        <td class="left">${act}</td>
+        <td>${m}</td>
+        <td>${a}</td>
+        <td>${pct}</td>
+      </tr>`;
+    });
+
+    // 4. 本数別サマリー（日付・本数左端固定）
     const sBody = document.getElementById('sessionSummaryBody');
     sBody.innerHTML = `
       <tr class="avg-row">
@@ -1918,70 +2034,6 @@
         <td>${s.TO}</td>
         <td>${s.CHG}</td>
         <td class="memo-cell" title="${safeMemo}">${safeMemo}</td>
-      </tr>`;
-    });
-  }
-
-  /* タブ3：シュート分析ページの描画（分析ヒートマップ＋エリア別＋シチュエーション別） */
-  function renderAnalysisTab() {
-    const scope = document.getElementById('analysisScope').value;
-    let filtered = records.filter(r => r.type === 'shot');
-    let scopeTitle = '🌐 全期間・全シュートヒートマップ';
-
-    if (scope === 'today') {
-      filtered = filtered.filter(r => r.date === selectedDate);
-      scopeTitle = `📅 当日ヒートマップ（${selectedDate}）`;
-    } else if (scope === 'session') {
-      if (selectedSession === 'all') {
-        filtered = filtered.filter(r => r.date === selectedDate);
-        scopeTitle = `📅 当日全本数ヒートマップ（${selectedDate}）`;
-      } else {
-        filtered = filtered.filter(r => r.date === selectedDate && Number(r.session) === Number(selectedSession));
-        scopeTitle = `🏀 本数別ヒートマップ（${selectedDate} / ${selectedSession}本目）`;
-      }
-    }
-
-    // 分析用ヒートマップ描画（エリアタップでそのエリアの決定率詳細をトースト表示）
-    const aSvg = document.getElementById('analysisCourtSvg');
-    const { totalPts, totalFgm, totalFga } = drawCourtSVG(aSvg, filtered, (zone, st) => {
-      const rateStr = st.a > 0 ? ((st.m / st.a) * 100).toFixed(1) + '%' : '記録なし';
-      showToast(`${zone.id}. ${zone.name}：${st.m}/${st.a}（${rateStr}）`);
-    });
-
-    const totalPct = totalFga > 0 ? ((totalFgm / totalFga) * 100).toFixed(1) + '%' : '0.0%';
-    document.getElementById('analysisCourtHint').textContent = scopeTitle;
-    document.getElementById('analysisCourtSummary').textContent = `${totalPts}点 (${totalFgm}/${totalFga} / ${totalPct})`;
-
-    // エリア別（コート位置・シュート種別は非表示）
-    const zBody = document.getElementById('zoneAnalysisBody');
-    zBody.innerHTML = '';
-    ZONES.forEach(z => {
-      const list = filtered.filter(r => Number(r.zoneId) === z.id);
-      const a = list.length;
-      const m = list.filter(r => r.made).length;
-      const pct = a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '-';
-      zBody.innerHTML += `<tr>
-        <td>${z.id}</td>
-        <td class="left">${z.name}</td>
-        <td>${m}</td>
-        <td>${a}</td>
-        <td>${pct}</td>
-      </tr>`;
-    });
-
-    // プレイシチュエーション別（区分は非表示）
-    const aBody = document.getElementById('actionAnalysisBody');
-    aBody.innerHTML = '';
-    ACTIONS.forEach(act => {
-      const list = filtered.filter(r => getRecordActions(r).includes(act));
-      const a = list.length;
-      const m = list.filter(r => r.made).length;
-      const pct = a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '-';
-      aBody.innerHTML += `<tr>
-        <td class="left">${act}</td>
-        <td>${m}</td>
-        <td>${a}</td>
-        <td>${pct}</td>
       </tr>`;
     });
   }
@@ -2067,7 +2119,7 @@
     renderBoxButtons();
     syncMemoUI();
     renderStatsTab(summaries, overall);
-    renderAnalysisTab();
+    renderAnalysisTab(summaries, overall.avg);
     renderHistoryTab();
   }
 
@@ -2083,6 +2135,14 @@
     // スタッツタブ：当日（当日合計 ⇄ 当日1本平均）切替
     document.getElementById('toggleDayModeBtn').addEventListener('click', () => {
       dayStatsMode = dayStatsMode === 'total' ? 'avg' : 'total';
+      const summaries = buildSessionSummaries();
+      const overall = calcStatsFromSummaries(summaries);
+      renderStatsTab(summaries, overall);
+    });
+
+    // スタッツタブ：ヒートマップ（全期間 ⇄ 当日）切替
+    document.getElementById('toggleStatsCourtBtn').addEventListener('click', () => {
+      statsCourtScope = statsCourtScope === 'all' ? 'today' : 'all';
       const summaries = buildSessionSummaries();
       const overall = calcStatsFromSummaries(summaries);
       renderStatsTab(summaries, overall);
@@ -2145,7 +2205,7 @@
       memoStatus.textContent = '自動保存済';
       const summaries = buildSessionSummaries();
       const overall = calcStatsFromSummaries(summaries);
-      renderStatsTab(summaries, overall);
+      renderAnalysisTab(summaries, overall.avg);
       renderHistoryTab();
     };
     memoInput.addEventListener('input', () => {
@@ -2185,7 +2245,11 @@
       showToast('直前の操作を取り消しました');
     });
 
-    document.getElementById('analysisScope').addEventListener('change', renderAnalysisTab);
+    document.getElementById('analysisScope').addEventListener('change', () => {
+      const summaries = buildSessionSummaries();
+      const overall = calcStatsFromSummaries(summaries);
+      renderAnalysisTab(summaries, overall.avg);
+    });
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
