@@ -233,7 +233,7 @@
       border-color: var(--blue);
     }
 
-    /* コート図（扇形・円弧一致デザイン） */
+    /* コート図 */
     .court-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -258,7 +258,7 @@
       background: #131c2e;
     }
     .zone-path {
-      stroke: rgba(148, 163, 184, 0.35);
+      stroke: rgba(148, 163, 184, 0.32);
       stroke-width: 1;
       cursor: pointer;
       transition: opacity 0.12s;
@@ -267,23 +267,37 @@
     .zone-path:active { opacity: 0.65; }
     .court-line {
       fill: none;
-      stroke: rgba(248, 250, 252, 0.65);
+      stroke: rgba(248, 250, 252, 0.72);
       stroke-width: 1.8;
+      pointer-events: none;
+    }
+    .court-line-thin {
+      fill: none;
+      stroke: rgba(248, 250, 252, 0.38);
+      stroke-width: 1.2;
       pointer-events: none;
     }
     .zone-label {
       fill: #f8fafc;
-      font-size: 9.5px;
-      font-weight: 700;
-      text-anchor: middle;
-      pointer-events: none;
-    }
-    .zone-stat {
-      fill: #e2e8f0;
-      font-size: 9.5px;
+      font-size: 8.6px;
       font-weight: 800;
       text-anchor: middle;
       pointer-events: none;
+      paint-order: stroke;
+      stroke: #0f172a;
+      stroke-width: 2.5px;
+      stroke-linejoin: round;
+    }
+    .zone-stat {
+      fill: #e2e8f0;
+      font-size: 9px;
+      font-weight: 800;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: #0f172a;
+      stroke-width: 2.5px;
+      stroke-linejoin: round;
     }
 
     /* ボックススコアボタン（下段） */
@@ -480,10 +494,7 @@
       border-bottom: 1px solid var(--border);
       text-align: right;
     }
-    th:first-child, td:first-child,
-    th:nth-child(2), td:nth-child(2),
-    th:nth-child(4), td:nth-child(4),
-    th:nth-child(5), td:nth-child(5),
+    th.left, td.left,
     td.memo-cell, th.memo-col {
       text-align: left;
     }
@@ -690,7 +701,7 @@
         <span>エリアタップ → 正否タップで記録</span>
         <span id="currentSessionSummary">この本数: 0点 (0/0)</span>
       </div>
-      <svg id="courtSvg" class="court-svg" viewBox="0 0 400 350"></svg>
+      <svg id="courtSvg" class="court-svg" viewBox="0 0 408 358"></svg>
     </div>
 
     <!-- ボックススコア5項目 -->
@@ -717,13 +728,15 @@
         </select>
       </div>
     </div>
-    <div class="section-title"><span>エリア別シュート決定率（21エリア）</span></div>
+    <div class="section-title"><span>エリア別シュート決定率（全21エリア）</span></div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>エリア名</th>
-            <th>種別</th>
+            <th>No.</th>
+            <th class="left">エリア名称</th>
+            <th class="left">コート位置</th>
+            <th class="left">シュート種別</th>
             <th>成功</th>
             <th>試投</th>
             <th>確率</th>
@@ -738,8 +751,8 @@
       <table>
         <thead>
           <tr>
-            <th>アクション</th>
-            <th>区分</th>
+            <th class="left">アクション</th>
+            <th class="left">区分</th>
             <th>成功</th>
             <th>試投</th>
             <th>確率</th>
@@ -766,11 +779,11 @@
       <table>
         <thead>
           <tr>
-            <th>通番</th>
-            <th>日付</th>
+            <th class="left">通番</th>
+            <th class="left">日付</th>
             <th>本数</th>
-            <th>形式</th>
-            <th>主なエリア</th>
+            <th class="left">形式</th>
+            <th class="left">主なエリア</th>
             <th>得点</th>
             <th>FG成</th>
             <th>FG試</th>
@@ -809,7 +822,7 @@
   <div class="sheet">
     <div class="sheet-head">
       <div>
-        <span id="modalZoneName" class="sheet-zone-name">ゴール下</span>
+        <span id="modalZoneName" class="sheet-zone-name">リング下</span>
         <span id="modalZonePt" class="sheet-zone-pt">2P</span>
       </div>
       <button class="close-x" id="closeModalBtn">✕</button>
@@ -833,121 +846,194 @@
   const STORAGE_KEY = 'baske21_v1_data';
   const MEMO_KEY = 'baske21_v1_memos';
 
-  // 21エリア定義（コート白線・3Pアークと100%境界一致するSVGパス）
-  const ZONES = [
-    // ペイント内 (4)
-    {
-      id: 1, name: 'ゴール下', short: 'ゴール下', pt: 2,
-      path: 'M 158 14 L 242 14 L 242 48 A 42 42 0 0 1 158 48 Z',
-      lx: 200, ly: 52
-    },
-    {
-      id: 2, name: 'ペイント左', short: 'ペイント左', pt: 2,
-      path: 'M 146 14 L 158 14 L 158 48 A 42 42 0 0 0 200 90 L 200 110 L 146 110 Z',
-      lx: 171, ly: 93
-    },
-    {
-      id: 3, name: 'ペイント右', short: 'ペイント右', pt: 2,
-      path: 'M 242 14 L 254 14 L 254 110 L 200 110 L 200 90 A 42 42 0 0 0 242 48 Z',
-      lx: 229, ly: 93
-    },
-    {
-      id: 4, name: 'ハイポスト', short: 'ハイポスト', pt: 2,
-      path: 'M 146 110 L 254 110 L 254 148 L 146 148 Z',
-      lx: 200, ly: 127
-    },
+  // 21エリア定義（ご提示のエリア番号1〜21・名称・コート位置・シュート種別に完全一致）
+  const ZONE_DEFS = [
+    { id: 1,  name: '左ベースライン 3P',           short: '左B 3P',   pos: '左ベースライン', shotType: '3P',               pt: 3, sector: 'LB', ring: 3 },
+    { id: 2,  name: '左ベースライン ロングツー',   short: '左B 長2',  pos: '左ベースライン', shotType: 'ロングツー',       pt: 2, sector: 'LB', ring: 2 },
+    { id: 3,  name: '左ベースライン ミドル',       short: '左B 中',   pos: '左ベースライン', shotType: 'ミドル',           pt: 2, sector: 'LB', ring: 1 },
+    { id: 4,  name: '左ベースライン ショート',     short: '左B 短',   pos: '左ベースライン', shotType: 'ショート',         pt: 2, sector: 'LB', ring: 0 },
 
-    // ショートコーナー (2)
-    {
-      id: 5, name: '左ショートC', short: '左ショートC', pt: 2,
-      path: 'M 58 14 L 146 14 L 146 58 L 58 58 Z',
-      lx: 102, ly: 34
-    },
-    {
-      id: 6, name: '右ショートC', short: '右ショートC', pt: 2,
-      path: 'M 254 14 L 342 14 L 342 58 L 254 58 Z',
-      lx: 298, ly: 34
-    },
+    { id: 5,  name: '左45度 3P',                   short: '左45 3P',  pos: '左45度',         shotType: '3P',               pt: 3, sector: 'LW', ring: 3 },
+    { id: 6,  name: '左45度 ロングツー',           short: '左45 長2', pos: '左45度',         shotType: 'ロングツー',       pt: 2, sector: 'LW', ring: 2 },
+    { id: 7,  name: '左45度 ミドル',               short: '左45 中',  pos: '左45度',         shotType: 'ミドル',           pt: 2, sector: 'LW', ring: 1 },
+    { id: 8,  name: '左45度 ショート',             short: '左45 短',  pos: '左45度',         shotType: 'ショート',         pt: 2, sector: 'LW', ring: 0 },
 
-    // ミドルレンジ (7)
-    {
-      id: 7, name: '左ベースミドル', short: '左ベース', pt: 2,
-      path: 'M 58 58 L 146 58 L 146 104 L 64.36 104 A 146.74 146.74 0 0 1 58 85 Z',
-      lx: 104, ly: 79
-    },
-    {
-      id: 8, name: '右ベースミドル', short: '右ベース', pt: 2,
-      path: 'M 254 58 L 342 58 L 342 85 A 146.74 146.74 0 0 1 335.64 104 L 254 104 Z',
-      lx: 296, ly: 79
-    },
-    {
-      id: 9, name: '左エルボー外', short: '左エルボー外', pt: 2,
-      path: 'M 64.36 104 L 146 104 L 146 148 L 92.61 148 A 146.74 146.74 0 0 1 64.36 104 Z',
-      lx: 113, ly: 124
-    },
-    {
-      id: 10, name: 'トップミドル', short: 'トップ2P', pt: 2,
-      path: 'M 166 148 L 234 148 L 234 190.75 A 146.74 146.74 0 0 1 166 190.75 Z',
-      lx: 200, ly: 168
-    },
-    {
-      id: 11, name: '右エルボー外', short: '右エルボー外', pt: 2,
-      path: 'M 254 104 L 335.64 104 A 146.74 146.74 0 0 1 307.39 148 L 254 148 Z',
-      lx: 287, ly: 124
-    },
-    {
-      id: 12, name: '左ディープ2P', short: '左ディープ2P', pt: 2,
-      path: 'M 92.61 148 L 166 148 L 166 190.75 A 146.74 146.74 0 0 1 92.61 148 Z',
-      lx: 138, ly: 164
-    },
-    {
-      id: 13, name: '右ディープ2P', short: '右ディープ2P', pt: 2,
-      path: 'M 234 148 L 307.39 148 A 146.74 146.74 0 0 1 234 190.75 Z',
-      lx: 262, ly: 164
-    },
+    { id: 9,  name: 'センター（トップ） 3P',       short: '正面 3P',  pos: '正面/センター',  shotType: '3P',               pt: 3, sector: 'CT', ring: 3 },
+    { id: 10, name: 'センター（トップ） ロングツー', short: '正面 長2', pos: '正面/センター',  shotType: 'ロングツー',       pt: 2, sector: 'CT', ring: 2 },
+    { id: 11, name: 'センター（トップ） ミドル',   short: '正面 中',  pos: '正面/センター',  shotType: 'ミドル',           pt: 2, sector: 'CT', ring: 1 },
+    { id: 12, name: 'センター（トップ） ショート', short: '正面 短',  pos: '正面/センター',  shotType: 'ショート',         pt: 2, sector: 'CT', ring: 0 },
 
-    // 3Pエリア (8)
-    {
-      id: 14, name: '左コーナー3P', short: '左C3P', pt: 3,
-      path: 'M 16 14 L 58 14 L 58 85 L 16 85 Z',
-      lx: 37, ly: 48
-    },
-    {
-      id: 15, name: '右コーナー3P', short: '右C3P', pt: 3,
-      path: 'M 342 14 L 384 14 L 384 85 L 342 85 Z',
-      lx: 363, ly: 48
-    },
-    {
-      id: 16, name: '左ウイング3P', short: '左ウイング3P', pt: 3,
-      path: 'M 16 85 L 58 85 A 146.74 146.74 0 0 0 92.61 148 L 16 219.34 Z',
-      lx: 46, ly: 148
-    },
-    {
-      id: 17, name: '右ウイング3P', short: '右ウイング3P', pt: 3,
-      path: 'M 342 85 L 384 85 L 384 219.34 L 307.39 148 A 146.74 146.74 0 0 0 342 85 Z',
-      lx: 354, ly: 148
-    },
-    {
-      id: 18, name: '左スロット3P', short: '左スロット3P', pt: 3,
-      path: 'M 92.61 148 A 146.74 146.74 0 0 0 166 190.75 L 149.95 258.13 A 216 216 0 0 1 41.92 195.20 Z',
-      lx: 105, ly: 205
-    },
-    {
-      id: 19, name: 'トップ3P', short: 'トップ3P', pt: 3,
-      path: 'M 166 190.75 A 146.74 146.74 0 0 0 234 190.75 L 250.05 258.13 A 216 216 0 0 1 149.95 258.13 Z',
-      lx: 200, ly: 224
-    },
-    {
-      id: 20, name: '右スロット3P', short: '右スロット3P', pt: 3,
-      path: 'M 234 190.75 A 146.74 146.74 0 0 0 307.39 148 L 358.08 195.20 A 216 216 0 0 1 250.05 258.13 Z',
-      lx: 295, ly: 205
-    },
-    {
-      id: 21, name: 'ディープ3P', short: 'ディープ3P', pt: 3,
-      path: 'M 16 219.34 L 41.92 195.20 A 216 216 0 0 0 358.08 195.20 L 384 219.34 L 384 336 L 16 336 Z',
-      lx: 200, ly: 300
-    }
+    { id: 13, name: '右45度 3P',                   short: '右45 3P',  pos: '右45度',         shotType: '3P',               pt: 3, sector: 'RW', ring: 3 },
+    { id: 14, name: '右45度 ロングツー',           short: '右45 長2', pos: '右45度',         shotType: 'ロングツー',       pt: 2, sector: 'RW', ring: 2 },
+    { id: 15, name: '右45度 ミドル',               short: '右45 中',  pos: '右45度',         shotType: 'ミドル',           pt: 2, sector: 'RW', ring: 1 },
+    { id: 16, name: '右45度 ショート',             short: '右45 短',  pos: '右45度',         shotType: 'ショート',         pt: 2, sector: 'RW', ring: 0 },
+
+    { id: 17, name: '右ベースライン 3P',           short: '右B 3P',   pos: '右ベースライン', shotType: '3P',               pt: 3, sector: 'RB', ring: 3 },
+    { id: 18, name: '右ベースライン ロングツー',   short: '右B 長2',  pos: '右ベースライン', shotType: 'ロングツー',       pt: 2, sector: 'RB', ring: 2 },
+    { id: 19, name: '右ベースライン ミドル',       short: '右B 中',   pos: '右ベースライン', shotType: 'ミドル',           pt: 2, sector: 'RB', ring: 1 },
+    { id: 20, name: '右ベースライン ショート',     short: '右B 短',   pos: '右ベースライン', shotType: 'ショート',         pt: 2, sector: 'RB', ring: 0 },
+
+    { id: 21, name: 'リング下',                    short: 'リング下', pos: 'ペイント/ゴール下', shotType: 'レイアップ/リング下', pt: 2, sector: 'RIM', ring: -1 }
   ];
+
+  // コート座標と21エリアSVGパス生成（3Pラインと境界が100%一致）
+  const COURT = {
+    xMin: 14, xMax: 394,
+    yMin: 14, yMax: 344,
+    cx: 204, cy: 42,
+    radii: [36, 76, 115, 152], // R0=リング下, R1=ショート, R2=ミドル, R3=ロングツー(3Pライン)
+    aLB: 148, // 左ベースライン / 左45度 境界角
+    aLW: 110, // 左45度 / センター 境界角
+    aRW: 70,  // センター / 右45度 境界角
+    aRB: 32   // 右45度 / 右ベースライン 境界角
+  };
+
+  function rad(deg) { return (deg * Math.PI) / 180; }
+  function ptOnCircle(r, deg) {
+    return [
+      +(COURT.cx + r * Math.cos(rad(deg))).toFixed(2),
+      +(COURT.cy + r * Math.sin(rad(deg))).toFixed(2)
+    ];
+  }
+  function rayCourtEdge(deg) {
+    const c = Math.cos(rad(deg));
+    const s = Math.sin(rad(deg));
+    let t = Infinity;
+    if (c < -1e-6) t = Math.min(t, (COURT.xMin - COURT.cx) / c);
+    if (c > 1e-6)  t = Math.min(t, (COURT.xMax - COURT.cx) / c);
+    if (s > 1e-6)  t = Math.min(t, (COURT.yMax - COURT.cy) / s);
+    return [+(COURT.cx + t * c).toFixed(2), +(COURT.cy + t * s).toFixed(2)];
+  }
+
+  function buildZoneGeometry(z) {
+    const [R0, R1, R2, R3] = COURT.radii;
+    const { cx, cy, xMin, xMax, yMin, yMax, aLB, aLW, aRW, aRB } = COURT;
+    const dyTop = yMin - cy; // -28
+
+    // 21: リング下
+    if (z.sector === 'RIM') {
+      const dx = Math.sqrt(R0 * R0 - dyTop * dyTop);
+      const xL = +(cx - dx).toFixed(2);
+      const xR = +(cx + dx).toFixed(2);
+      return {
+        path: `M ${xR} ${yMin} A ${R0} ${R0} 0 1 1 ${xL} ${yMin} Z`,
+        lx: cx,
+        ly: cy + 12
+      };
+    }
+
+    // 中央3扇形（LW, CT, RW）
+    if (z.sector === 'LW' || z.sector === 'CT' || z.sector === 'RW') {
+      const [aStart, aEnd] = z.sector === 'LW' ? [aLW, aLB]
+                           : z.sector === 'CT' ? [aRW, aLW]
+                           : [aRB, aRW];
+      const aMid = (aStart + aEnd) / 2;
+
+      if (z.ring === 0 || z.ring === 1 || z.ring === 2) {
+        const rIn = COURT.radii[z.ring];
+        const rOut = COURT.radii[z.ring + 1];
+        const [p1x, p1y] = ptOnCircle(rIn, aStart);
+        const [p2x, p2y] = ptOnCircle(rOut, aStart);
+        const [p3x, p3y] = ptOnCircle(rOut, aEnd);
+        const [p4x, p4y] = ptOnCircle(rIn, aEnd);
+        const [lx, ly] = ptOnCircle((rIn + rOut) / 2, aMid);
+        return {
+          path: `M ${p1x} ${p1y} L ${p2x} ${p2y} A ${rOut} ${rOut} 0 0 1 ${p3x} ${p3y} L ${p4x} ${p4y} A ${rIn} ${rIn} 0 0 0 ${p1x} ${p1y} Z`,
+          lx, ly
+        };
+      } else {
+        // 3P外側（R3からコート外周まで）
+        const [p1x, p1y] = ptOnCircle(R3, aStart);
+        const [p2x, p2y] = rayCourtEdge(aStart);
+        const [p3x, p3y] = rayCourtEdge(aEnd);
+        const [p4x, p4y] = ptOnCircle(R3, aEnd);
+        const [lx, ly] = ptOnCircle(R3 + 48, aMid);
+        let cornerPts = '';
+        if (z.sector === 'LW') cornerPts = `L ${xMin} ${yMax} `;
+        if (z.sector === 'RW') cornerPts = `L ${xMax} ${yMax} `;
+        return {
+          path: `M ${p1x} ${p1y} L ${p2x} ${p2y} ${cornerPts}L ${p3x} ${p3y} L ${p4x} ${p4y} A ${R3} ${R3} 0 0 0 ${p1x} ${p1y} Z`,
+          lx, ly: Math.min(ly, yMax - 22)
+        };
+      }
+    }
+
+    // 左ベースライン（LB）
+    if (z.sector === 'LB') {
+      if (z.ring === 0 || z.ring === 1) {
+        const rIn = COURT.radii[z.ring];
+        const rOut = COURT.radii[z.ring + 1];
+        const xInTop = +(cx - Math.sqrt(rIn * rIn - dyTop * dyTop)).toFixed(2);
+        const xOutTop = +(cx - Math.sqrt(rOut * rOut - dyTop * dyTop)).toFixed(2);
+        const [pOutEndX, pOutEndY] = ptOnCircle(rOut, aLB);
+        const [pInEndX, pInEndY] = ptOnCircle(rIn, aLB);
+        const [lx, ly] = ptOnCircle((rIn + rOut) / 2, 169);
+        return {
+          path: `M ${xInTop} ${yMin} L ${xOutTop} ${yMin} A ${rOut} ${rOut} 0 0 0 ${pOutEndX} ${pOutEndY} L ${pInEndX} ${pInEndY} A ${rIn} ${rIn} 0 0 1 ${xInTop} ${yMin} Z`,
+          lx, ly
+        };
+      } else if (z.ring === 2) {
+        // ロングツー（内側R2から3Pライン[x=cx-R3 + 180°〜148°円弧]まで）
+        const xInTop = +(cx - Math.sqrt(R2 * R2 - dyTop * dyTop)).toFixed(2);
+        const x3p = +(cx - R3).toFixed(2);
+        const [pOutEndX, pOutEndY] = ptOnCircle(R3, aLB);
+        const [pInEndX, pInEndY] = ptOnCircle(R2, aLB);
+        const [lx, ly] = ptOnCircle((R2 + R3) / 2, 169);
+        return {
+          path: `M ${xInTop} ${yMin} L ${x3p} ${yMin} L ${x3p} ${cy} A ${R3} ${R3} 0 0 0 ${pOutEndX} ${pOutEndY} L ${pInEndX} ${pInEndY} A ${R2} ${R2} 0 0 1 ${xInTop} ${yMin} Z`,
+          lx, ly
+        };
+      } else {
+        // 左ベースライン 3P
+        const x3p = +(cx - R3).toFixed(2);
+        const [pInEndX, pInEndY] = ptOnCircle(R3, aLB);
+        const [pEdgeX, pEdgeY] = rayCourtEdge(aLB);
+        return {
+          path: `M ${x3p} ${yMin} L ${xMin} ${yMin} L ${pEdgeX} ${pEdgeY} L ${pInEndX} ${pInEndY} A ${R3} ${R3} 0 0 1 ${x3p} ${cy} Z`,
+          lx: (xMin + x3p) / 2,
+          ly: 76
+        };
+      }
+    }
+
+    // 右ベースライン（RB）
+    if (z.sector === 'RB') {
+      if (z.ring === 0 || z.ring === 1) {
+        const rIn = COURT.radii[z.ring];
+        const rOut = COURT.radii[z.ring + 1];
+        const xInTop = +(cx + Math.sqrt(rIn * rIn - dyTop * dyTop)).toFixed(2);
+        const xOutTop = +(cx + Math.sqrt(rOut * rOut - dyTop * dyTop)).toFixed(2);
+        const [pOutEndX, pOutEndY] = ptOnCircle(rOut, aRB);
+        const [pInEndX, pInEndY] = ptOnCircle(rIn, aRB);
+        const [lx, ly] = ptOnCircle((rIn + rOut) / 2, 11);
+        return {
+          path: `M ${xInTop} ${yMin} L ${xOutTop} ${yMin} A ${rOut} ${rOut} 0 0 1 ${pOutEndX} ${pOutEndY} L ${pInEndX} ${pInEndY} A ${rIn} ${rIn} 0 0 0 ${xInTop} ${yMin} Z`,
+          lx, ly
+        };
+      } else if (z.ring === 2) {
+        const xInTop = +(cx + Math.sqrt(R2 * R2 - dyTop * dyTop)).toFixed(2);
+        const x3p = +(cx + R3).toFixed(2);
+        const [pOutEndX, pOutEndY] = ptOnCircle(R3, aRB);
+        const [pInEndX, pInEndY] = ptOnCircle(R2, aRB);
+        const [lx, ly] = ptOnCircle((R2 + R3) / 2, 11);
+        return {
+          path: `M ${xInTop} ${yMin} L ${x3p} ${yMin} L ${x3p} ${cy} A ${R3} ${R3} 0 0 1 ${pOutEndX} ${pOutEndY} L ${pInEndX} ${pInEndY} A ${R2} ${R2} 0 0 0 ${xInTop} ${yMin} Z`,
+          lx, ly
+        };
+      } else {
+        const x3p = +(cx + R3).toFixed(2);
+        const [pInEndX, pInEndY] = ptOnCircle(R3, aRB);
+        const [pEdgeX, pEdgeY] = rayCourtEdge(aRB);
+        return {
+          path: `M ${x3p} ${yMin} L ${xMax} ${yMin} L ${pEdgeX} ${pEdgeY} L ${pInEndX} ${pInEndY} A ${R3} ${R3} 0 0 0 ${x3p} ${cy} Z`,
+          lx: (xMax + x3p) / 2,
+          ly: 76
+        };
+      }
+    }
+  }
+
+  const ZONES = ZONE_DEFS.map(z => ({ ...z, ...buildZoneGeometry(z) }));
 
   const ACTIONS = ['指定なし', 'ピック', 'オフボール', 'ドライブ', 'C&S', 'アイソ', '速攻', 'リバウンド', 'ステップB'];
   const BOX_STATS = [
@@ -1058,7 +1144,9 @@
       const item = map.get(key);
       if (r.format) item.format = r.format;
       if (r.type === 'shot') {
-        const pt = Number(r.pt) === 3 ? 3 : 2;
+        const zObj = ZONES.find(z => z.id === Number(r.zoneId));
+        const pt = zObj ? zObj.pt : (Number(r.pt) === 3 ? 3 : 2);
+        const zName = zObj ? zObj.name : (r.zoneName || '不明');
         const made = r.made ? 1 : 0;
         item.fga += 1;
         item.fgm += made;
@@ -1070,7 +1158,6 @@
           item.p2m += made;
         }
         item.pts += made * pt;
-        const zName = r.zoneName || '不明';
         item.zoneCounts[zName] = (item.zoneCounts[zName] || 0) + 1;
       } else if (r.type === 'stat' && item.hasOwnProperty(r.stat)) {
         item[r.stat] += 1;
@@ -1163,14 +1250,16 @@
 
     curRecords.forEach(r => {
       if (r.type === 'shot') {
-        const z = r.zoneId;
+        const z = Number(r.zoneId);
+        const zObj = ZONES.find(item => item.id === z);
+        const pt = zObj ? zObj.pt : (Number(r.pt) === 3 ? 3 : 2);
         if (!zoneStats[z]) zoneStats[z] = { m: 0, a: 0 };
         zoneStats[z].a += 1;
         curFga += 1;
         if (r.made) {
           zoneStats[z].m += 1;
           curFgm += 1;
-          curPts += (Number(r.pt) === 3 ? 3 : 2);
+          curPts += pt;
         }
       }
     });
@@ -1181,10 +1270,10 @@
     // 1. 21エリアの扇形・円弧パス描画
     ZONES.forEach(z => {
       const st = zoneStats[z.id] || { m: 0, a: 0 };
-      let fill = z.pt === 3 ? '#1a253a' : '#233149';
+      let fill = z.pt === 3 ? '#1a253a' : (z.ring === -1 ? '#2c3d59' : '#223047');
       if (st.a > 0) {
         const rate = st.m / st.a;
-        fill = rate >= 0.5 ? 'rgba(34, 197, 94, 0.42)' : 'rgba(249, 115, 22, 0.38)';
+        fill = rate >= 0.5 ? 'rgba(34, 197, 94, 0.44)' : 'rgba(249, 115, 22, 0.40)';
       }
 
       const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -1195,23 +1284,20 @@
       svg.appendChild(pathEl);
     });
 
-    // 2. コートの白線（エリア境界と100%完全一致）
+    // 2. コートの白線（外枠・ペイント・FTサークル・3Pアークがエリア境界と完全一致）
     const courtLines = [
       // ハーフコート外枠
-      { tag: 'rect', attrs: { x: 16, y: 14, width: 368, height: 322, class: 'court-line' } },
+      { tag: 'rect', attrs: { x: 14, y: 14, width: 380, height: 330, class: 'court-line' } },
       // ペイントエリア（制限区域）
-      { tag: 'rect', attrs: { x: 146, y: 14, width: 108, height: 134, class: 'court-line' } },
-      // フリースローサークル（下半分実線＋上半分破線）
-      { tag: 'path', attrs: { d: 'M 158 148 A 42 42 0 0 0 242 148', class: 'court-line' } },
-      { tag: 'path', attrs: { d: 'M 158 148 A 42 42 0 0 1 242 148', class: 'court-line', 'stroke-dasharray': '4 4' } },
-      // ノーチャージセミサークル（ゴール下）
-      { tag: 'path', attrs: { d: 'M 158 14 L 158 48 A 42 42 0 0 0 242 48 L 242 14', class: 'court-line' } },
-      // 3ポイントライン（左右コーナー直線＋半径146.74円弧）
-      { tag: 'path', attrs: { d: 'M 58 14 L 58 85 A 146.74 146.74 0 0 0 342 85 L 342 14', class: 'court-line' } },
-      // センターサークル（ハーフコート中央）
-      { tag: 'path', attrs: { d: 'M 158 336 A 42 42 0 0 1 242 336', class: 'court-line' } },
+      { tag: 'rect', attrs: { x: 150, y: 14, width: 108, height: 143, class: 'court-line-thin' } },
+      // フリースローサークル
+      { tag: 'path', attrs: { d: 'M 162 157 A 42 42 0 0 0 246 157', class: 'court-line-thin' } },
+      // 3ポイントライン（ロングツーと3Pの境界線そのもの）
+      { tag: 'path', attrs: { d: 'M 52 14 L 52 42 A 152 152 0 0 0 356 42 L 356 14', class: 'court-line' } },
+      // センターサークル
+      { tag: 'path', attrs: { d: 'M 162 344 A 42 42 0 0 1 246 344', class: 'court-line-thin' } },
       // バックボード
-      { tag: 'line', attrs: { x1: 180, y1: 24, x2: 220, y2: 24, stroke: '#cbd5e1', 'stroke-width': '2.5' } }
+      { tag: 'line', attrs: { x1: 184, y1: 26, x2: 224, y2: 26, stroke: '#cbd5e1', 'stroke-width': '2.5' } }
     ];
     courtLines.forEach(item => {
       const el = document.createElementNS('http://www.w3.org/2000/svg', item.tag);
@@ -1221,16 +1307,16 @@
 
     // ゴールリング
     const hoop = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    hoop.setAttribute('cx', 200);
-    hoop.setAttribute('cy', 32);
-    hoop.setAttribute('r', 6);
+    hoop.setAttribute('cx', 204);
+    hoop.setAttribute('cy', 34);
+    hoop.setAttribute('r', 5.5);
     hoop.setAttribute('fill', 'none');
     hoop.setAttribute('stroke', '#f97316');
     hoop.setAttribute('stroke-width', '2.5');
     hoop.style.pointerEvents = 'none';
     svg.appendChild(hoop);
 
-    // 3. 各エリアのラベルと成功/試投数（白線の上に見やすく配置）
+    // 3. 各エリアのラベルと成功/試投数
     ZONES.forEach(z => {
       const st = zoneStats[z.id] || { m: 0, a: 0 };
 
@@ -1243,7 +1329,7 @@
 
       const t2 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       t2.setAttribute('x', z.lx);
-      t2.setAttribute('y', z.ly + 10);
+      t2.setAttribute('y', z.ly + 9.5);
       t2.setAttribute('class', 'zone-stat');
       t2.textContent = `${st.m}/${st.a}`;
       svg.appendChild(t2);
@@ -1345,8 +1431,8 @@
 
   function openShotModal(zone) {
     activeZone = zone;
-    document.getElementById('modalZoneName').textContent = zone.name;
-    document.getElementById('modalZonePt').textContent = `${zone.pt}P`;
+    document.getElementById('modalZoneName').textContent = `${zone.id}. ${zone.name}`;
+    document.getElementById('modalZonePt').textContent = `${zone.pt}P (${zone.shotType})`;
     document.getElementById('shotModal').classList.add('open');
   }
 
@@ -1372,8 +1458,10 @@
       const m = list.filter(r => r.made).length;
       const pct = a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '-';
       zBody.innerHTML += `<tr>
-        <td>${z.name}</td>
-        <td>${z.pt}P</td>
+        <td>${z.id}</td>
+        <td class="left">${z.name}</td>
+        <td class="left">${z.pos}</td>
+        <td class="left">${z.shotType}</td>
         <td>${m}</td>
         <td>${a}</td>
         <td>${pct}</td>
@@ -1388,8 +1476,8 @@
       const m = list.filter(r => r.made).length;
       const pct = a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '-';
       aBody.innerHTML += `<tr>
-        <td>${act}</td>
-        <td>全エリア</td>
+        <td class="left">${act}</td>
+        <td class="left">全エリア</td>
         <td>${m}</td>
         <td>${a}</td>
         <td>${pct}</td>
@@ -1401,11 +1489,11 @@
     const sBody = document.getElementById('sessionSummaryBody');
     sBody.innerHTML = `
       <tr class="avg-row">
-        <td>平均</td>
-        <td>1本あたり</td>
+        <td class="left">平均</td>
+        <td class="left">1本あたり</td>
         <td>-</td>
-        <td>-</td>
-        <td>-</td>
+        <td class="left">-</td>
+        <td class="left">-</td>
         <td>${avg.pts}</td>
         <td>${avg.fgm}</td>
         <td>${avg.fga}</td>
@@ -1430,11 +1518,11 @@
       const pct = (m, a) => a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '0.0%';
       const safeMemo = (s.memo || '-').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       sBody.innerHTML += `<tr>
-        <td>${num}</td>
-        <td>${s.date}</td>
+        <td class="left">${num}</td>
+        <td class="left">${s.date}</td>
         <td>${s.session}本目</td>
-        <td>${s.format}</td>
-        <td>${s.topZone}</td>
+        <td class="left">${s.format}</td>
+        <td class="left">${s.topZone}</td>
         <td>${s.pts}</td>
         <td>${s.fgm}</td>
         <td>${s.fga}</td>
@@ -1489,8 +1577,11 @@
     const listEl = document.getElementById('historyList');
     listEl.innerHTML = '';
     records.slice().reverse().slice(0, 50).forEach(r => {
+      const zObj = ZONES.find(z => z.id === Number(r.zoneId));
+      const zLabel = zObj ? zObj.name : r.zoneName;
+      const ptLabel = zObj ? zObj.pt : r.pt;
       const desc = r.type === 'shot'
-        ? `${r.zoneName} (${r.pt}P / ${r.action || '指定なし'}) → ${r.made ? '○成功' : '×失敗'}`
+        ? `${zLabel} (${ptLabel}P / ${r.action || '指定なし'}) → ${r.made ? '○成功' : '×失敗'}`
         : `${r.stat} +1`;
       const div = document.createElement('div');
       div.className = 'log-item';
@@ -1655,14 +1746,22 @@
     });
 
     document.getElementById('exportDetailCsvBtn').addEventListener('click', () => {
-      const header = ['日付','本数','形式','モチベーション','種別','エリア','得点区分','アクション','結果','自由メモ'];
-      const rows = records.map(r => [
-        r.date, r.session, r.format || '', r.motivation || '',
-        r.type === 'shot' ? 'シュート' : r.stat,
-        r.zoneName || '-', r.pt ? `${r.pt}P` : '-',
-        r.action || '-', r.type === 'shot' ? (r.made ? '成功' : '失敗') : '+1',
-        memos[getSessionKey(r.date, r.session)] || ''
-      ]);
+      const header = ['日付','本数','形式','モチベーション','種別','エリア番号','エリア名称','コート位置','シュート種別','得点区分','アクション','結果','自由メモ'];
+      const rows = records.map(r => {
+        const zObj = ZONES.find(z => z.id === Number(r.zoneId));
+        return [
+          r.date, r.session, r.format || '', r.motivation || '',
+          r.type === 'shot' ? 'シュート' : r.stat,
+          zObj ? zObj.id : (r.zoneId || '-'),
+          zObj ? zObj.name : (r.zoneName || '-'),
+          zObj ? zObj.pos : '-',
+          zObj ? zObj.shotType : '-',
+          zObj ? `${zObj.pt}P` : (r.pt ? `${r.pt}P` : '-'),
+          r.action || '-',
+          r.type === 'shot' ? (r.made ? '成功' : '失敗') : '+1',
+          memos[getSessionKey(r.date, r.session)] || ''
+        ];
+      });
       const csv = '\uFEFF' + [header, ...rows].map(r => r.map(csvEscape).join(',')).join('\n');
       downloadFile(`baske21_detail_${selectedDate}.csv`, csv, 'text/csv;charset=utf-8;');
     });
