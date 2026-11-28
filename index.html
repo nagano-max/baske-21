@@ -92,7 +92,7 @@
       transition: border-color 0.15s;
     }
     .avg-card.total-mode {
-      border-color: rgba(56, 189, 248, 0.45);
+      border-color: rgba(56, 189, 248, 0.55);
     }
     .avg-header {
       display: flex;
@@ -137,9 +137,7 @@
       cursor: pointer;
       white-space: nowrap;
     }
-    .mode-toggle-btn:active {
-      transform: scale(0.96);
-    }
+    .mode-toggle-btn:active { transform: scale(0.96); }
     .avg-card.total-mode .mode-toggle-btn {
       border-color: rgba(56, 189, 248, 0.5);
       color: #bae6fd;
@@ -275,6 +273,63 @@
       border-color: var(--blue);
     }
 
+    /* 当日合計バー（本数とコートの間） */
+    .day-card {
+      background: var(--card);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 12px;
+      padding: 7px 10px;
+      margin-bottom: 8px;
+      user-select: none;
+    }
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 11px;
+    }
+    .day-badge {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 6px;
+    }
+    .day-grid-top {
+      display: grid;
+      grid-template-columns: 0.85fr 1.05fr 1.05fr 1.05fr;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+    .day-grid-bottom {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+    .day-cell {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+      border-radius: 6px;
+      padding: 3px 2px;
+      text-align: center;
+    }
+    .day-cell.pts {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.42);
+    }
+    .day-cell.pts .avg-val {
+      color: #4ade80;
+      font-size: 14px;
+    }
+    .day-val {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
     /* コート図 */
     .court-card {
       background: var(--card);
@@ -291,6 +346,10 @@
       padding: 0 4px 4px;
       font-size: 11px;
       color: var(--muted);
+    }
+    .court-subbar .all-mode-label {
+      color: #7dd3fc;
+      font-weight: 800;
     }
     .court-svg {
       width: 100%;
@@ -750,10 +809,58 @@
       </div>
     </div>
 
+    <!-- 当日合計バー（本数とコートの間） -->
+    <div class="day-card">
+      <div class="day-header">
+        <span id="dayBadge" class="day-badge">📅 当日合計（2026-11-28）</span>
+        <span id="daySessionCount" class="avg-count">記録: 0本</span>
+      </div>
+      <div class="day-grid-top">
+        <div class="day-cell pts">
+          <div class="avg-label">当日得点</div>
+          <div id="dayPts" class="avg-val">0</div>
+        </div>
+        <div class="day-cell">
+          <div class="avg-label">FG (成/試)</div>
+          <div id="dayFg" class="day-val">0/0 (0.0%)</div>
+        </div>
+        <div class="day-cell">
+          <div class="avg-label">2P (成/試)</div>
+          <div id="day2p" class="day-val">0/0 (0.0%)</div>
+        </div>
+        <div class="day-cell">
+          <div class="avg-label">3P (成/試)</div>
+          <div id="day3p" class="day-val">0/0 (0.0%)</div>
+        </div>
+      </div>
+      <div class="day-grid-bottom">
+        <div class="day-cell">
+          <div class="avg-label">REB</div>
+          <div id="dayReb" class="day-val">0</div>
+        </div>
+        <div class="day-cell">
+          <div class="avg-label">AST</div>
+          <div id="dayAst" class="day-val">0</div>
+        </div>
+        <div class="day-cell">
+          <div class="avg-label">STL</div>
+          <div id="dayStl" class="day-val">0</div>
+        </div>
+        <div class="day-cell">
+          <div class="avg-label">TO</div>
+          <div id="dayTo" class="day-val">0</div>
+        </div>
+        <div class="day-cell">
+          <div class="avg-label">CHG</div>
+          <div id="dayChg" class="day-val">0</div>
+        </div>
+      </div>
+    </div>
+
     <!-- 21エリア ハーフコート -->
     <div class="court-card">
       <div class="court-subbar">
-        <span>エリアタップ → 正否タップで記録</span>
+        <span id="courtScopeHint">エリアタップ → 正否タップで記録</span>
         <span id="currentSessionSummary">この本数: 0点 (0/0)</span>
       </div>
       <svg id="courtSvg" class="court-svg" viewBox="0 0 408 358"></svg>
@@ -906,7 +1013,6 @@
   const STORAGE_KEY = 'baske21_v1_data';
   const MEMO_KEY = 'baske21_v1_memos';
 
-  // 21エリア定義（エリア番号1〜21・名称・コート位置・シュート種別）
   const ZONE_DEFS = [
     { id: 1,  name: '左ベースライン 3P',           short: '左B 3P',   pos: '左ベースライン', shotType: '3P',               pt: 3, sector: 'LB', ring: 3 },
     { id: 2,  name: '左ベースライン ロングツー',   short: '左B 長2',  pos: '左ベースライン', shotType: 'ロングツー',       pt: 2, sector: 'LB', ring: 2 },
@@ -936,7 +1042,6 @@
     { id: 21, name: 'リング下',                    short: 'リング下', pos: 'ペイント/ゴール下', shotType: 'レイアップ/リング下', pt: 2, sector: 'RIM', ring: -1 }
   ];
 
-  // コート座標と21エリアSVGパス生成（3Pラインと境界が100%一致）
   const COURT = {
     xMin: 14, xMax: 394,
     yMin: 14, yMax: 344,
@@ -1103,7 +1208,6 @@
     'カッティング',
     'フレア',
     'フェイダウェイ',
-    'フローター',
     'ターンアラウンド',
     'ステップB',
     '速攻',
@@ -1128,7 +1232,7 @@
   let activeZone = null;
   let selectedActions = ['指定なし'];
   let memoSaveTimer = null;
-  let topStatsMode = 'avg'; // 'avg'（通算平均） | 'total'（通算合計）
+  let topStatsMode = 'avg'; // 'avg'（通算平均＋当日本数コート） | 'total'（通算合計＋全シュートコート）
 
   function getTodayStr() {
     const d = new Date();
@@ -1358,32 +1462,88 @@
     document.getElementById('avgChg').textContent = data.CHG;
   }
 
+  function renderDaySummary() {
+    const dayRecords = records.filter(r => r.date === selectedDate);
+    const sessionsSet = new Set();
+    let pts = 0, fgm = 0, fga = 0, p2m = 0, p2a = 0, p3m = 0, p3a = 0;
+    const counts = { REB: 0, AST: 0, STL: 0, TO: 0, CHG: 0 };
+
+    dayRecords.forEach(r => {
+      sessionsSet.add(Number(r.session) || 1);
+      if (r.type === 'shot') {
+        const zObj = ZONES.find(z => z.id === Number(r.zoneId));
+        const pt = zObj ? zObj.pt : (Number(r.pt) === 3 ? 3 : 2);
+        const made = r.made ? 1 : 0;
+        fga += 1;
+        fgm += made;
+        if (pt === 3) {
+          p3a += 1;
+          p3m += made;
+        } else {
+          p2a += 1;
+          p2m += made;
+        }
+        pts += made * pt;
+      } else if (r.type === 'stat' && counts.hasOwnProperty(r.stat)) {
+        counts[r.stat] += 1;
+      }
+    });
+
+    const pct = (m, a) => a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '0.0%';
+    document.getElementById('dayBadge').textContent = `📅 当日合計（${selectedDate}）`;
+    document.getElementById('daySessionCount').textContent = `記録: ${sessionsSet.size}本`;
+    document.getElementById('dayPts').textContent = pts;
+    document.getElementById('dayFg').textContent = `${fgm}/${fga} (${pct(fgm, fga)})`;
+    document.getElementById('day2p').textContent = `${p2m}/${p2a} (${pct(p2m, p2a)})`;
+    document.getElementById('day3p').textContent = `${p3m}/${p3a} (${pct(p3m, p3a)})`;
+    document.getElementById('dayReb').textContent = counts.REB;
+    document.getElementById('dayAst').textContent = counts.AST;
+    document.getElementById('dayStl').textContent = counts.STL;
+    document.getElementById('dayTo').textContent = counts.TO;
+    document.getElementById('dayChg').textContent = counts.CHG;
+  }
+
   function renderCourt() {
     const svg = document.getElementById('courtSvg');
     svg.innerHTML = '';
 
-    const curRecords = records.filter(r => r.date === selectedDate && Number(r.session) === selectedSession);
-    const zoneStats = {};
-    let curPts = 0, curFgm = 0, curFga = 0;
+    const isTotal = topStatsMode === 'total';
+    const targetRecords = isTotal
+      ? records
+      : records.filter(r => r.date === selectedDate && Number(r.session) === selectedSession);
 
-    curRecords.forEach(r => {
+    const zoneStats = {};
+    let totalPts = 0, totalFgm = 0, totalFga = 0;
+
+    targetRecords.forEach(r => {
       if (r.type === 'shot') {
         const z = Number(r.zoneId);
         const zObj = ZONES.find(item => item.id === z);
         const pt = zObj ? zObj.pt : (Number(r.pt) === 3 ? 3 : 2);
         if (!zoneStats[z]) zoneStats[z] = { m: 0, a: 0 };
         zoneStats[z].a += 1;
-        curFga += 1;
+        totalFga += 1;
         if (r.made) {
           zoneStats[z].m += 1;
-          curFgm += 1;
-          curPts += pt;
+          totalFgm += 1;
+          totalPts += pt;
         }
       }
     });
 
-    document.getElementById('currentSessionSummary').textContent =
-      `この本数: ${curPts}点 (${curFgm}/${curFga})`;
+    const hintEl = document.getElementById('courtScopeHint');
+    const sumEl = document.getElementById('currentSessionSummary');
+    if (isTotal) {
+      hintEl.textContent = '🌐 全シュート通算ヒートマップ表示中';
+      hintEl.classList.add('all-mode-label');
+      sumEl.textContent = `通算全シュート: ${totalPts}点 (${totalFgm}/${totalFga})`;
+      sumEl.classList.add('all-mode-label');
+    } else {
+      hintEl.textContent = 'エリアタップ → 正否タップで記録';
+      hintEl.classList.remove('all-mode-label');
+      sumEl.textContent = `この本数: ${totalPts}点 (${totalFgm}/${totalFga})`;
+      sumEl.classList.remove('all-mode-label');
+    }
 
     ZONES.forEach(z => {
       const st = zoneStats[z.id] || { m: 0, a: 0 };
@@ -1757,6 +1917,7 @@
     const summaries = buildSessionSummaries();
     const overall = calcOverallStats(summaries);
     renderTopBar(overall);
+    renderDaySummary();
     renderCourt();
     renderBoxButtons();
     syncMemoUI();
@@ -1765,12 +1926,13 @@
   }
 
   function initUI() {
-    // 通算平均 ⇄ 通算合計 切替ボタン
+    // 通算平均 ⇄ 通算合計（＆コート全シュートヒートマップ）切替ボタン
     document.getElementById('toggleTopModeBtn').addEventListener('click', () => {
       topStatsMode = topStatsMode === 'avg' ? 'total' : 'avg';
       const summaries = buildSessionSummaries();
       const overall = calcOverallStats(summaries);
       renderTopBar(overall);
+      renderCourt();
     });
 
     const dateInput = document.getElementById('dateInput');
