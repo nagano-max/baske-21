@@ -30,8 +30,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 72px;
-      user-select: none;
+      padding-bottom: 74px;
     }
     header {
       position: sticky;
@@ -51,6 +50,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      user-select: none;
     }
     .app-title span {
       background: var(--accent);
@@ -74,7 +74,7 @@
       cursor: default;
     }
     .container {
-      max-width: 540px;
+      max-width: 560px;
       margin: 0 auto;
       padding: 8px 10px;
     }
@@ -88,6 +88,7 @@
       border-radius: 12px;
       padding: 8px 10px;
       margin-bottom: 8px;
+      user-select: none;
     }
     .avg-header {
       display: flex;
@@ -169,7 +170,7 @@
       margin-bottom: 6px;
     }
     .row-flex:last-child { margin-bottom: 0; }
-    input[type="date"], select, input[type="text"] {
+    input[type="date"], select {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
@@ -192,6 +193,7 @@
       font-weight: 700;
       color: var(--muted);
       padding-right: 2px;
+      user-select: none;
     }
     .ses-btn {
       background: var(--bg);
@@ -238,6 +240,7 @@
       border-radius: 12px;
       padding: 6px;
       margin-bottom: 8px;
+      user-select: none;
     }
     .court-subbar {
       display: flex;
@@ -252,26 +255,33 @@
       height: auto;
       display: block;
       border-radius: 8px;
-      background: #172033;
+      background: #141e30;
+    }
+    .court-line {
+      fill: none;
+      stroke: rgba(248, 250, 252, 0.28);
+      stroke-width: 1.5;
+      pointer-events: none;
     }
     .zone-shape {
-      stroke: #475569;
-      stroke-width: 1.5;
+      stroke: rgba(148, 163, 184, 0.35);
+      stroke-width: 1;
       cursor: pointer;
       transition: opacity 0.12s;
     }
-    .zone-shape:active { opacity: 0.7; }
+    .zone-shape:hover { opacity: 0.85; }
+    .zone-shape:active { opacity: 0.65; }
     .zone-label {
       fill: #f8fafc;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       text-anchor: middle;
       pointer-events: none;
     }
     .zone-stat {
-      fill: #cbd5e1;
+      fill: #e2e8f0;
       font-size: 9.5px;
-      font-weight: 700;
+      font-weight: 800;
       text-anchor: middle;
       pointer-events: none;
     }
@@ -281,6 +291,8 @@
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 6px;
+      margin-bottom: 8px;
+      user-select: none;
     }
     .stat-btn {
       background: var(--card);
@@ -310,6 +322,46 @@
       color: #64748b;
     }
 
+    /* 自由メモ欄 */
+    .memo-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+    .memo-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .memo-status {
+      font-size: 10.5px;
+      color: #4ade80;
+      font-weight: 600;
+    }
+    .memo-textarea {
+      width: 100%;
+      min-height: 58px;
+      resize: vertical;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .memo-textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
     /* 2タップ目モーダル（ボトムシート） */
     .modal-backdrop {
       position: fixed;
@@ -323,7 +375,7 @@
     .modal-backdrop.open { display: flex; }
     .sheet {
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
       background: var(--card);
       border-top: 1px solid var(--border);
       border-radius: 18px 18px 0 0;
@@ -431,8 +483,15 @@
     th:first-child, td:first-child,
     th:nth-child(2), td:nth-child(2),
     th:nth-child(4), td:nth-child(4),
-    th:nth-child(5), td:nth-child(5) {
+    th:nth-child(5), td:nth-child(5),
+    td.memo-cell, th.memo-col {
       text-align: left;
+    }
+    td.memo-cell {
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #cbd5e1;
     }
     thead th {
       background: #7c2d12;
@@ -481,6 +540,7 @@
       justify-content: space-between;
       align-items: center;
       font-size: 12px;
+      gap: 8px;
     }
     .del-log {
       background: transparent;
@@ -490,6 +550,7 @@
       padding: 3px 8px;
       font-size: 11px;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     /* 下部ナビゲーション */
@@ -629,11 +690,20 @@
         <span>エリアタップ → 正否タップで記録</span>
         <span id="currentSessionSummary">この本数: 0点 (0/0)</span>
       </div>
-      <svg id="courtSvg" class="court-svg" viewBox="0 0 360 310"></svg>
+      <svg id="courtSvg" class="court-svg" viewBox="0 0 360 306"></svg>
     </div>
 
     <!-- ボックススコア5項目 -->
     <div class="box-bar" id="boxBar"></div>
+
+    <!-- 自由メモ欄（日付×本数ごとに自動保存） -->
+    <div class="memo-card">
+      <div class="memo-head">
+        <span id="memoLabel">📝 自由メモ（1本目）</span>
+        <span id="memoStatus" class="memo-status">自動保存済</span>
+      </div>
+      <textarea id="memoInput" class="memo-textarea" placeholder="この本数の気づき・課題・マッチアップ相手などを自由にメモ（入力すると自動保存）"></textarea>
+    </div>
   </section>
 
   <!-- タブ2：分析画面 -->
@@ -716,11 +786,15 @@
             <th>STL</th>
             <th>TO</th>
             <th>CHG</th>
+            <th class="memo-col">自由メモ</th>
           </tr>
         </thead>
         <tbody id="sessionSummaryBody"></tbody>
       </table>
     </div>
+
+    <div class="section-title"><span>保存済みの自由メモ一覧</span></div>
+    <div id="memoList"></div>
 
     <div class="section-title">
       <span>記録履歴（最新50件）</span>
@@ -757,8 +831,8 @@
 <script>
 (function() {
   const STORAGE_KEY = 'baske21_v1_data';
+  const MEMO_KEY = 'baske21_v1_memos';
 
-  // 21エリア定義（SVG座標 x, y, w, h とラベル）
   const ZONES = [
     // ペイント内 (4)
     { id: 1, name: 'ゴール下', pt: 2, x: 145, y: 12, w: 70, h: 48 },
@@ -766,7 +840,7 @@
     { id: 3, name: 'ペイント右', pt: 2, x: 215, y: 12, w: 30, h: 78 },
     { id: 4, name: 'ハイポスト', pt: 2, x: 145, y: 60, w: 70, h: 45 },
 
-    // ショートコーナー・ローポスト外 (2)
+    // ショートコーナー (2)
     { id: 5, name: '左ショートC', pt: 2, x: 56, y: 12, w: 59, h: 36 },
     { id: 6, name: '右ショートC', pt: 2, x: 245, y: 12, w: 59, h: 36 },
 
@@ -787,7 +861,7 @@
     { id: 18, name: '左スロット3P', pt: 3, x: 65, y: 172, w: 75, h: 62 },
     { id: 19, name: 'トップ3P', pt: 3, x: 140, y: 172, w: 80, h: 62 },
     { id: 20, name: '右スロット3P', pt: 3, x: 220, y: 172, w: 75, h: 62 },
-    { id: 21, name: 'ディープ3P', pt: 3, x: 65, y: 234, w: 230, h: 64 }
+    { id: 21, name: 'ディープ3P', pt: 3, x: 65, y: 234, w: 230, h: 62 }
   ];
 
   const ACTIONS = ['指定なし', 'ピック', 'オフボール', 'ドライブ', 'C&S', 'アイソ', '速攻', 'リバウンド', 'ステップB'];
@@ -801,12 +875,14 @@
   const MOTIVATIONS = ['絶好調', '好調', '普通', '不調'];
 
   let records = [];
+  let memos = {};
   let selectedDate = getTodayStr();
   let selectedSession = 1;
   let selectedFormat = '5on5';
   let selectedMotivation = '普通';
   let activeZone = null;
   let selectedAction = '指定なし';
+  let memoSaveTimer = null;
 
   function getTodayStr() {
     const d = new Date();
@@ -816,32 +892,46 @@
     return `${y}-${m}-${day}`;
   }
 
+  function getSessionKey(dateStr = selectedDate, sesNum = selectedSession) {
+    return `${dateStr}__${sesNum}`;
+  }
+
   function loadData() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         records = JSON.parse(raw);
-        return;
-      }
-      // 既存別キーのデータがあれば自動引き継ぎ
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.includes('baske')) {
-          const parsed = JSON.parse(localStorage.getItem(k));
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            records = parsed;
-            saveData();
-            break;
+      } else {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.includes('baske') && k !== MEMO_KEY) {
+            const parsed = JSON.parse(localStorage.getItem(k));
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              records = parsed;
+              saveData();
+              break;
+            }
           }
         }
       }
     } catch (e) {
       records = [];
     }
+
+    try {
+      const rawMemo = localStorage.getItem(MEMO_KEY);
+      if (rawMemo) memos = JSON.parse(rawMemo) || {};
+    } catch (e) {
+      memos = {};
+    }
   }
 
   function saveData() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  }
+
+  function saveMemos() {
+    localStorage.setItem(MEMO_KEY, JSON.stringify(memos));
   }
 
   function showToast(msg) {
@@ -852,15 +942,23 @@
     el._timer = setTimeout(() => { el.style.display = 'none'; }, 1600);
   }
 
-  // セッション別集計計算（全データ or フィルタ）
+  function csvEscape(val) {
+    const str = String(val ?? '').replace(/\r?\n/g, ' ');
+    if (str.includes(',') || str.includes('"')) {
+      return '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+  }
+
   function buildSessionSummaries() {
     const map = new Map();
     records.forEach(r => {
       const d = r.date || selectedDate;
       const s = Number(r.session) || 1;
-      const key = `${d}__${s}`;
+      const key = getSessionKey(d, s);
       if (!map.has(key)) {
         map.set(key, {
+          key,
           date: d,
           session: s,
           format: r.format || '5on5',
@@ -868,7 +966,8 @@
           pts: 0, fgm: 0, fga: 0,
           p2m: 0, p2a: 0, p3m: 0, p3a: 0,
           REB: 0, AST: 0, STL: 0, TO: 0, CHG: 0,
-          zoneCounts: {}
+          zoneCounts: {},
+          memo: memos[key] || ''
         });
       }
       const item = map.get(key);
@@ -905,6 +1004,7 @@
         if (c > maxC) { maxC = c; topZone = zn; }
       });
       item.topZone = topZone;
+      item.memo = memos[item.key] || '';
     });
 
     return list;
@@ -972,7 +1072,6 @@
     const svg = document.getElementById('courtSvg');
     svg.innerHTML = '';
 
-    // 選択中の日付×本数の集計
     const curRecords = records.filter(r => r.date === selectedDate && Number(r.session) === selectedSession);
     const zoneStats = {};
     let curPts = 0, curFgm = 0, curFga = 0;
@@ -994,12 +1093,13 @@
     document.getElementById('currentSessionSummary').textContent =
       `この本数: ${curPts}点 (${curFgm}/${curFga})`;
 
+    // 21エリア描画
     ZONES.forEach(z => {
       const st = zoneStats[z.id] || { m: 0, a: 0 };
-      let fill = z.pt === 3 ? '#1e293b' : '#263349';
+      let fill = z.pt === 3 ? 'rgba(30, 41, 59, 0.85)' : 'rgba(39, 53, 73, 0.85)';
       if (st.a > 0) {
         const rate = st.m / st.a;
-        fill = rate >= 0.5 ? 'rgba(34, 197, 94, 0.35)' : 'rgba(249, 115, 22, 0.32)';
+        fill = rate >= 0.5 ? 'rgba(34, 197, 94, 0.38)' : 'rgba(249, 115, 22, 0.36)';
       }
 
       const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -1028,14 +1128,34 @@
       svg.appendChild(t2);
     });
 
-    // ゴールリング描画
+    // コートライン重ね描き（外枠・ペイント・FTサークル・3Pアーク）
+    const lines = [
+      // 外枠
+      { tag: 'rect', attrs: { x: 8, y: 12, width: 344, height: 284, rx: 4, class: 'court-line' } },
+      // ペイントエリア
+      { tag: 'rect', attrs: { x: 115, y: 12, width: 130, height: 93, class: 'court-line' } },
+      // フリースローサークル
+      { tag: 'path', attrs: { d: 'M 145 105 A 35 35 0 0 0 215 105', class: 'court-line' } },
+      // 3Pライン（コーナー直線＋円弧）
+      { tag: 'path', attrs: { d: 'M 56 12 L 56 88 A 145 145 0 0 0 304 88 L 304 12', class: 'court-line' } },
+      // バックボード
+      { tag: 'line', attrs: { x1: 162, y1: 16, x2: 198, y2: 16, stroke: '#94a3b8', 'stroke-width': '2.5' } }
+    ];
+    lines.forEach(item => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', item.tag);
+      Object.entries(item.attrs).forEach(([k, v]) => el.setAttribute(k, v));
+      svg.appendChild(el);
+    });
+
+    // ゴールリング
     const hoop = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     hoop.setAttribute('cx', 180);
-    hoop.setAttribute('cy', 22);
-    hoop.setAttribute('r', 6);
+    hoop.setAttribute('cy', 23);
+    hoop.setAttribute('r', 5.5);
     hoop.setAttribute('fill', 'none');
     hoop.setAttribute('stroke', '#f97316');
     hoop.setAttribute('stroke-width', '2.5');
+    hoop.style.pointerEvents = 'none';
     svg.appendChild(hoop);
   }
 
@@ -1072,6 +1192,13 @@
 
       bar.appendChild(btn);
     });
+  }
+
+  function syncMemoUI() {
+    const key = getSessionKey();
+    document.getElementById('memoLabel').textContent = `📝 自由メモ（${selectedDate} / ${selectedSession}本目）`;
+    document.getElementById('memoInput').value = memos[key] || '';
+    document.getElementById('memoStatus').textContent = '自動保存済';
   }
 
   function addShot(made) {
@@ -1203,12 +1330,14 @@
         <td>${avg.STL}</td>
         <td>${avg.TO}</td>
         <td>${avg.CHG}</td>
+        <td class="memo-cell">-</td>
       </tr>
     `;
 
     summaries.slice().reverse().forEach((s, idx) => {
       const num = summaries.length - idx;
       const pct = (m, a) => a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '0.0%';
+      const safeMemo = (s.memo || '-').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       sBody.innerHTML += `<tr>
         <td>${num}</td>
         <td>${s.date}</td>
@@ -1230,9 +1359,44 @@
         <td>${s.STL}</td>
         <td>${s.TO}</td>
         <td>${s.CHG}</td>
+        <td class="memo-cell" title="${safeMemo}">${safeMemo}</td>
       </tr>`;
     });
 
+    // 保存済み自由メモ一覧
+    const memoListEl = document.getElementById('memoList');
+    memoListEl.innerHTML = '';
+    const memoEntries = Object.entries(memos)
+      .filter(([, text]) => text && text.trim().length > 0)
+      .sort((a, b) => b[0].localeCompare(a[0]));
+
+    if (memoEntries.length === 0) {
+      memoListEl.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:4px 2px 8px;">まだ自由メモはありません</div>';
+    } else {
+      memoEntries.forEach(([key, text]) => {
+        const [d, s] = key.split('__');
+        const div = document.createElement('div');
+        div.className = 'log-item';
+        const safeText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+        div.innerHTML = `
+          <div style="flex:1;">
+            <div style="color:#7dd3fc;font-size:11px;font-weight:700;margin-bottom:2px;">${d} / ${s}本目</div>
+            <div style="line-height:1.4;">${safeText}</div>
+          </div>
+          <button class="del-log">削除</button>
+        `;
+        div.querySelector('.del-log').addEventListener('click', () => {
+          delete memos[key];
+          saveMemos();
+          syncMemoUI();
+          refreshAll();
+          showToast('メモを削除しました');
+        });
+        memoListEl.appendChild(div);
+      });
+    }
+
+    // 記録履歴（最新50件）
     const listEl = document.getElementById('historyList');
     listEl.innerHTML = '';
     records.slice().reverse().slice(0, 50).forEach(r => {
@@ -1275,6 +1439,7 @@
     renderTopAverage(avg);
     renderCourt();
     renderBoxButtons();
+    syncMemoUI();
     renderAnalysis();
     renderHistoryAndSummary(summaries, avg);
   }
@@ -1318,6 +1483,33 @@
         b.classList.add('active');
       });
       mBar.appendChild(b);
+    });
+
+    // 自由メモ自動保存
+    const memoInput = document.getElementById('memoInput');
+    const memoStatus = document.getElementById('memoStatus');
+    const commitMemo = () => {
+      const key = getSessionKey();
+      const val = memoInput.value;
+      if (val.trim()) {
+        memos[key] = val;
+      } else {
+        delete memos[key];
+      }
+      saveMemos();
+      memoStatus.textContent = '自動保存済';
+      const summaries = buildSessionSummaries();
+      const avg = calcPerSessionAverage(summaries);
+      renderHistoryAndSummary(summaries, avg);
+    };
+    memoInput.addEventListener('input', () => {
+      memoStatus.textContent = '保存中...';
+      clearTimeout(memoSaveTimer);
+      memoSaveTimer = setTimeout(commitMemo, 300);
+    });
+    memoInput.addEventListener('blur', () => {
+      clearTimeout(memoSaveTimer);
+      commitMemo();
     });
 
     // アクションタグ
@@ -1365,34 +1557,36 @@
     document.getElementById('exportSummaryCsvBtn').addEventListener('click', () => {
       const summaries = buildSessionSummaries();
       const avg = calcPerSessionAverage(summaries);
-      const header = ['通番','日付','本数','形式','主なエリア','得点(PTS)','FG成功','FG試投','FG%','2P成功','2P試投','2P%','3P成功','3P試投','3P%','REB','AST','STL','TO','CHG'];
-      const avgRow = ['平均','1本あたり','-','-','-',avg.pts,avg.fgm,avg.fga,avg.fgPct,avg.p2m,avg.p2a,avg.p2Pct,avg.p3m,avg.p3a,avg.p3Pct,avg.REB,avg.AST,avg.STL,avg.TO,avg.CHG];
+      const header = ['通番','日付','本数','形式','主なエリア','得点(PTS)','FG成功','FG試投','FG%','2P成功','2P試投','2P%','3P成功','3P試投','3P%','REB','AST','STL','TO','CHG','自由メモ'];
+      const avgRow = ['平均','1本あたり','-','-','-',avg.pts,avg.fgm,avg.fga,avg.fgPct,avg.p2m,avg.p2a,avg.p2Pct,avg.p3m,avg.p3a,avg.p3Pct,avg.REB,avg.AST,avg.STL,avg.TO,avg.CHG,''];
       const pct = (m, a) => a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '0.0%';
       const rows = summaries.map((s, i) => [
         i + 1, s.date, `${s.session}本目`, s.format, s.topZone, s.pts,
         s.fgm, s.fga, pct(s.fgm, s.fga),
         s.p2m, s.p2a, pct(s.p2m, s.p2a),
         s.p3m, s.p3a, pct(s.p3m, s.p3a),
-        s.REB, s.AST, s.STL, s.TO, s.CHG
+        s.REB, s.AST, s.STL, s.TO, s.CHG, s.memo
       ]);
-      const csv = '\uFEFF' + [header, avgRow, ...rows].map(r => r.join(',')).join('\n');
+      const csv = '\uFEFF' + [header, avgRow, ...rows].map(r => r.map(csvEscape).join(',')).join('\n');
       downloadFile(`baske21_summary_${selectedDate}.csv`, csv, 'text/csv;charset=utf-8;');
     });
 
     document.getElementById('exportDetailCsvBtn').addEventListener('click', () => {
-      const header = ['日付','本数','形式','モチベーション','種別','エリア','得点区分','アクション','結果'];
+      const header = ['日付','本数','形式','モチベーション','種別','エリア','得点区分','アクション','結果','自由メモ'];
       const rows = records.map(r => [
         r.date, r.session, r.format || '', r.motivation || '',
         r.type === 'shot' ? 'シュート' : r.stat,
         r.zoneName || '-', r.pt ? `${r.pt}P` : '-',
-        r.action || '-', r.type === 'shot' ? (r.made ? '成功' : '失敗') : '+1'
+        r.action || '-', r.type === 'shot' ? (r.made ? '成功' : '失敗') : '+1',
+        memos[getSessionKey(r.date, r.session)] || ''
       ]);
-      const csv = '\uFEFF' + [header, ...rows].map(r => r.join(',')).join('\n');
+      const csv = '\uFEFF' + [header, ...rows].map(r => r.map(csvEscape).join(',')).join('\n');
       downloadFile(`baske21_detail_${selectedDate}.csv`, csv, 'text/csv;charset=utf-8;');
     });
 
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      downloadFile(`baske21_backup_${selectedDate}.json`, JSON.stringify(records, null, 2), 'application/json');
+      const payload = { version: 2, records, memos };
+      downloadFile(`baske21_backup_${selectedDate}.json`, JSON.stringify(payload, null, 2), 'application/json');
     });
 
     document.getElementById('importJsonBtn').addEventListener('click', () => {
@@ -1411,6 +1605,15 @@
             saveData();
             refreshAll();
             showToast('バックアップを復元しました');
+          } else if (imported && Array.isArray(imported.records)) {
+            records = imported.records;
+            if (imported.memos && typeof imported.memos === 'object') {
+              memos = imported.memos;
+              saveMemos();
+            }
+            saveData();
+            refreshAll();
+            showToast('記録とメモを復元しました');
           }
         } catch (err) {
           alert('JSONファイルの読み込みに失敗しました。');
@@ -1420,9 +1623,11 @@
     });
 
     document.getElementById('clearAllBtn').addEventListener('click', () => {
-      if (confirm('保存されている全データを削除しますか？（必要なら先にCSV/JSON出力してください）')) {
+      if (confirm('保存されている全データと自由メモを削除しますか？（必要なら先にCSV/JSON出力してください）')) {
         records = [];
+        memos = {};
         saveData();
+        saveMemos();
         refreshAll();
         showToast('全データを削除しました');
       }
