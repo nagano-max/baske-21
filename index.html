@@ -233,7 +233,7 @@
       border-color: var(--blue);
     }
 
-    /* コート図 */
+    /* コート図（扇形・円弧一致デザイン） */
     .court-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -255,22 +255,22 @@
       height: auto;
       display: block;
       border-radius: 8px;
-      background: #141e30;
+      background: #131c2e;
     }
-    .court-line {
-      fill: none;
-      stroke: rgba(248, 250, 252, 0.28);
-      stroke-width: 1.5;
-      pointer-events: none;
-    }
-    .zone-shape {
+    .zone-path {
       stroke: rgba(148, 163, 184, 0.35);
       stroke-width: 1;
       cursor: pointer;
       transition: opacity 0.12s;
     }
-    .zone-shape:hover { opacity: 0.85; }
-    .zone-shape:active { opacity: 0.65; }
+    .zone-path:hover { opacity: 0.85; }
+    .zone-path:active { opacity: 0.65; }
+    .court-line {
+      fill: none;
+      stroke: rgba(248, 250, 252, 0.65);
+      stroke-width: 1.8;
+      pointer-events: none;
+    }
     .zone-label {
       fill: #f8fafc;
       font-size: 9.5px;
@@ -690,7 +690,7 @@
         <span>エリアタップ → 正否タップで記録</span>
         <span id="currentSessionSummary">この本数: 0点 (0/0)</span>
       </div>
-      <svg id="courtSvg" class="court-svg" viewBox="0 0 360 306"></svg>
+      <svg id="courtSvg" class="court-svg" viewBox="0 0 400 350"></svg>
     </div>
 
     <!-- ボックススコア5項目 -->
@@ -833,35 +833,120 @@
   const STORAGE_KEY = 'baske21_v1_data';
   const MEMO_KEY = 'baske21_v1_memos';
 
+  // 21エリア定義（コート白線・3Pアークと100%境界一致するSVGパス）
   const ZONES = [
     // ペイント内 (4)
-    { id: 1, name: 'ゴール下', pt: 2, x: 145, y: 12, w: 70, h: 48 },
-    { id: 2, name: 'ペイント左', pt: 2, x: 115, y: 12, w: 30, h: 78 },
-    { id: 3, name: 'ペイント右', pt: 2, x: 215, y: 12, w: 30, h: 78 },
-    { id: 4, name: 'ハイポスト', pt: 2, x: 145, y: 60, w: 70, h: 45 },
+    {
+      id: 1, name: 'ゴール下', short: 'ゴール下', pt: 2,
+      path: 'M 158 14 L 242 14 L 242 48 A 42 42 0 0 1 158 48 Z',
+      lx: 200, ly: 52
+    },
+    {
+      id: 2, name: 'ペイント左', short: 'ペイント左', pt: 2,
+      path: 'M 146 14 L 158 14 L 158 48 A 42 42 0 0 0 200 90 L 200 110 L 146 110 Z',
+      lx: 171, ly: 93
+    },
+    {
+      id: 3, name: 'ペイント右', short: 'ペイント右', pt: 2,
+      path: 'M 242 14 L 254 14 L 254 110 L 200 110 L 200 90 A 42 42 0 0 0 242 48 Z',
+      lx: 229, ly: 93
+    },
+    {
+      id: 4, name: 'ハイポスト', short: 'ハイポスト', pt: 2,
+      path: 'M 146 110 L 254 110 L 254 148 L 146 148 Z',
+      lx: 200, ly: 127
+    },
 
     // ショートコーナー (2)
-    { id: 5, name: '左ショートC', pt: 2, x: 56, y: 12, w: 59, h: 36 },
-    { id: 6, name: '右ショートC', pt: 2, x: 245, y: 12, w: 59, h: 36 },
+    {
+      id: 5, name: '左ショートC', short: '左ショートC', pt: 2,
+      path: 'M 58 14 L 146 14 L 146 58 L 58 58 Z',
+      lx: 102, ly: 34
+    },
+    {
+      id: 6, name: '右ショートC', short: '右ショートC', pt: 2,
+      path: 'M 254 14 L 342 14 L 342 58 L 254 58 Z',
+      lx: 298, ly: 34
+    },
 
     // ミドルレンジ (7)
-    { id: 7, name: '左ベースミドル', pt: 2, x: 56, y: 48, w: 59, h: 42 },
-    { id: 8, name: '右ベースミドル', pt: 2, x: 245, y: 48, w: 59, h: 42 },
-    { id: 9, name: '左エルボー外', pt: 2, x: 75, y: 90, w: 70, h: 44 },
-    { id: 10, name: 'トップミドル', pt: 2, x: 145, y: 105, w: 70, h: 44 },
-    { id: 11, name: '右エルボー外', pt: 2, x: 215, y: 90, w: 70, h: 44 },
-    { id: 12, name: '左ディープ2P', pt: 2, x: 92, y: 134, w: 68, h: 38 },
-    { id: 13, name: '右ディープ2P', pt: 2, x: 200, y: 134, w: 68, h: 38 },
+    {
+      id: 7, name: '左ベースミドル', short: '左ベース', pt: 2,
+      path: 'M 58 58 L 146 58 L 146 104 L 64.36 104 A 146.74 146.74 0 0 1 58 85 Z',
+      lx: 104, ly: 79
+    },
+    {
+      id: 8, name: '右ベースミドル', short: '右ベース', pt: 2,
+      path: 'M 254 58 L 342 58 L 342 85 A 146.74 146.74 0 0 1 335.64 104 L 254 104 Z',
+      lx: 296, ly: 79
+    },
+    {
+      id: 9, name: '左エルボー外', short: '左エルボー外', pt: 2,
+      path: 'M 64.36 104 L 146 104 L 146 148 L 92.61 148 A 146.74 146.74 0 0 1 64.36 104 Z',
+      lx: 113, ly: 124
+    },
+    {
+      id: 10, name: 'トップミドル', short: 'トップ2P', pt: 2,
+      path: 'M 166 148 L 234 148 L 234 190.75 A 146.74 146.74 0 0 1 166 190.75 Z',
+      lx: 200, ly: 168
+    },
+    {
+      id: 11, name: '右エルボー外', short: '右エルボー外', pt: 2,
+      path: 'M 254 104 L 335.64 104 A 146.74 146.74 0 0 1 307.39 148 L 254 148 Z',
+      lx: 287, ly: 124
+    },
+    {
+      id: 12, name: '左ディープ2P', short: '左ディープ2P', pt: 2,
+      path: 'M 92.61 148 L 166 148 L 166 190.75 A 146.74 146.74 0 0 1 92.61 148 Z',
+      lx: 138, ly: 164
+    },
+    {
+      id: 13, name: '右ディープ2P', short: '右ディープ2P', pt: 2,
+      path: 'M 234 148 L 307.39 148 A 146.74 146.74 0 0 1 234 190.75 Z',
+      lx: 262, ly: 164
+    },
 
     // 3Pエリア (8)
-    { id: 14, name: '左コーナー3P', pt: 3, x: 8, y: 12, w: 48, h: 78 },
-    { id: 15, name: '右コーナー3P', pt: 3, x: 304, y: 12, w: 48, h: 78 },
-    { id: 16, name: '左ウイング3P', pt: 3, x: 8, y: 90, w: 67, h: 75 },
-    { id: 17, name: '右ウイング3P', pt: 3, x: 285, y: 90, w: 67, h: 75 },
-    { id: 18, name: '左スロット3P', pt: 3, x: 65, y: 172, w: 75, h: 62 },
-    { id: 19, name: 'トップ3P', pt: 3, x: 140, y: 172, w: 80, h: 62 },
-    { id: 20, name: '右スロット3P', pt: 3, x: 220, y: 172, w: 75, h: 62 },
-    { id: 21, name: 'ディープ3P', pt: 3, x: 65, y: 234, w: 230, h: 62 }
+    {
+      id: 14, name: '左コーナー3P', short: '左C3P', pt: 3,
+      path: 'M 16 14 L 58 14 L 58 85 L 16 85 Z',
+      lx: 37, ly: 48
+    },
+    {
+      id: 15, name: '右コーナー3P', short: '右C3P', pt: 3,
+      path: 'M 342 14 L 384 14 L 384 85 L 342 85 Z',
+      lx: 363, ly: 48
+    },
+    {
+      id: 16, name: '左ウイング3P', short: '左ウイング3P', pt: 3,
+      path: 'M 16 85 L 58 85 A 146.74 146.74 0 0 0 92.61 148 L 16 219.34 Z',
+      lx: 46, ly: 148
+    },
+    {
+      id: 17, name: '右ウイング3P', short: '右ウイング3P', pt: 3,
+      path: 'M 342 85 L 384 85 L 384 219.34 L 307.39 148 A 146.74 146.74 0 0 0 342 85 Z',
+      lx: 354, ly: 148
+    },
+    {
+      id: 18, name: '左スロット3P', short: '左スロット3P', pt: 3,
+      path: 'M 92.61 148 A 146.74 146.74 0 0 0 166 190.75 L 149.95 258.13 A 216 216 0 0 1 41.92 195.20 Z',
+      lx: 105, ly: 205
+    },
+    {
+      id: 19, name: 'トップ3P', short: 'トップ3P', pt: 3,
+      path: 'M 166 190.75 A 146.74 146.74 0 0 0 234 190.75 L 250.05 258.13 A 216 216 0 0 1 149.95 258.13 Z',
+      lx: 200, ly: 224
+    },
+    {
+      id: 20, name: '右スロット3P', short: '右スロット3P', pt: 3,
+      path: 'M 234 190.75 A 146.74 146.74 0 0 0 307.39 148 L 358.08 195.20 A 216 216 0 0 1 250.05 258.13 Z',
+      lx: 295, ly: 205
+    },
+    {
+      id: 21, name: 'ディープ3P', short: 'ディープ3P', pt: 3,
+      path: 'M 16 219.34 L 41.92 195.20 A 216 216 0 0 0 358.08 195.20 L 384 219.34 L 384 336 L 16 336 Z',
+      lx: 200, ly: 300
+    }
   ];
 
   const ACTIONS = ['指定なし', 'ピック', 'オフボール', 'ドライブ', 'C&S', 'アイソ', '速攻', 'リバウンド', 'ステップB'];
@@ -1093,55 +1178,42 @@
     document.getElementById('currentSessionSummary').textContent =
       `この本数: ${curPts}点 (${curFgm}/${curFga})`;
 
-    // 21エリア描画
+    // 1. 21エリアの扇形・円弧パス描画
     ZONES.forEach(z => {
       const st = zoneStats[z.id] || { m: 0, a: 0 };
-      let fill = z.pt === 3 ? 'rgba(30, 41, 59, 0.85)' : 'rgba(39, 53, 73, 0.85)';
+      let fill = z.pt === 3 ? '#1a253a' : '#233149';
       if (st.a > 0) {
         const rate = st.m / st.a;
-        fill = rate >= 0.5 ? 'rgba(34, 197, 94, 0.38)' : 'rgba(249, 115, 22, 0.36)';
+        fill = rate >= 0.5 ? 'rgba(34, 197, 94, 0.42)' : 'rgba(249, 115, 22, 0.38)';
       }
 
-      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      rect.setAttribute('x', z.x);
-      rect.setAttribute('y', z.y);
-      rect.setAttribute('width', z.w);
-      rect.setAttribute('height', z.h);
-      rect.setAttribute('rx', 4);
-      rect.setAttribute('fill', fill);
-      rect.setAttribute('class', 'zone-shape');
-      rect.addEventListener('click', () => openShotModal(z));
-      svg.appendChild(rect);
-
-      const t1 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      t1.setAttribute('x', z.x + z.w / 2);
-      t1.setAttribute('y', z.y + z.h / 2 - 2);
-      t1.setAttribute('class', 'zone-label');
-      t1.textContent = z.name.replace('ミドル', '').replace('コーナー', 'C');
-      svg.appendChild(t1);
-
-      const t2 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      t2.setAttribute('x', z.x + z.w / 2);
-      t2.setAttribute('y', z.y + z.h / 2 + 11);
-      t2.setAttribute('class', 'zone-stat');
-      t2.textContent = `${st.m}/${st.a}`;
-      svg.appendChild(t2);
+      const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      pathEl.setAttribute('d', z.path);
+      pathEl.setAttribute('fill', fill);
+      pathEl.setAttribute('class', 'zone-path');
+      pathEl.addEventListener('click', () => openShotModal(z));
+      svg.appendChild(pathEl);
     });
 
-    // コートライン重ね描き（外枠・ペイント・FTサークル・3Pアーク）
-    const lines = [
-      // 外枠
-      { tag: 'rect', attrs: { x: 8, y: 12, width: 344, height: 284, rx: 4, class: 'court-line' } },
-      // ペイントエリア
-      { tag: 'rect', attrs: { x: 115, y: 12, width: 130, height: 93, class: 'court-line' } },
-      // フリースローサークル
-      { tag: 'path', attrs: { d: 'M 145 105 A 35 35 0 0 0 215 105', class: 'court-line' } },
-      // 3Pライン（コーナー直線＋円弧）
-      { tag: 'path', attrs: { d: 'M 56 12 L 56 88 A 145 145 0 0 0 304 88 L 304 12', class: 'court-line' } },
+    // 2. コートの白線（エリア境界と100%完全一致）
+    const courtLines = [
+      // ハーフコート外枠
+      { tag: 'rect', attrs: { x: 16, y: 14, width: 368, height: 322, class: 'court-line' } },
+      // ペイントエリア（制限区域）
+      { tag: 'rect', attrs: { x: 146, y: 14, width: 108, height: 134, class: 'court-line' } },
+      // フリースローサークル（下半分実線＋上半分破線）
+      { tag: 'path', attrs: { d: 'M 158 148 A 42 42 0 0 0 242 148', class: 'court-line' } },
+      { tag: 'path', attrs: { d: 'M 158 148 A 42 42 0 0 1 242 148', class: 'court-line', 'stroke-dasharray': '4 4' } },
+      // ノーチャージセミサークル（ゴール下）
+      { tag: 'path', attrs: { d: 'M 158 14 L 158 48 A 42 42 0 0 0 242 48 L 242 14', class: 'court-line' } },
+      // 3ポイントライン（左右コーナー直線＋半径146.74円弧）
+      { tag: 'path', attrs: { d: 'M 58 14 L 58 85 A 146.74 146.74 0 0 0 342 85 L 342 14', class: 'court-line' } },
+      // センターサークル（ハーフコート中央）
+      { tag: 'path', attrs: { d: 'M 158 336 A 42 42 0 0 1 242 336', class: 'court-line' } },
       // バックボード
-      { tag: 'line', attrs: { x1: 162, y1: 16, x2: 198, y2: 16, stroke: '#94a3b8', 'stroke-width': '2.5' } }
+      { tag: 'line', attrs: { x1: 180, y1: 24, x2: 220, y2: 24, stroke: '#cbd5e1', 'stroke-width': '2.5' } }
     ];
-    lines.forEach(item => {
+    courtLines.forEach(item => {
       const el = document.createElementNS('http://www.w3.org/2000/svg', item.tag);
       Object.entries(item.attrs).forEach(([k, v]) => el.setAttribute(k, v));
       svg.appendChild(el);
@@ -1149,14 +1221,33 @@
 
     // ゴールリング
     const hoop = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    hoop.setAttribute('cx', 180);
-    hoop.setAttribute('cy', 23);
-    hoop.setAttribute('r', 5.5);
+    hoop.setAttribute('cx', 200);
+    hoop.setAttribute('cy', 32);
+    hoop.setAttribute('r', 6);
     hoop.setAttribute('fill', 'none');
     hoop.setAttribute('stroke', '#f97316');
     hoop.setAttribute('stroke-width', '2.5');
     hoop.style.pointerEvents = 'none';
     svg.appendChild(hoop);
+
+    // 3. 各エリアのラベルと成功/試投数（白線の上に見やすく配置）
+    ZONES.forEach(z => {
+      const st = zoneStats[z.id] || { m: 0, a: 0 };
+
+      const t1 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t1.setAttribute('x', z.lx);
+      t1.setAttribute('y', z.ly - 1);
+      t1.setAttribute('class', 'zone-label');
+      t1.textContent = z.short;
+      svg.appendChild(t1);
+
+      const t2 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t2.setAttribute('x', z.lx);
+      t2.setAttribute('y', z.ly + 10);
+      t2.setAttribute('class', 'zone-stat');
+      t2.textContent = `${st.m}/${st.a}`;
+      svg.appendChild(t2);
+    });
   }
 
   function renderBoxButtons() {
@@ -1363,7 +1454,6 @@
       </tr>`;
     });
 
-    // 保存済み自由メモ一覧
     const memoListEl = document.getElementById('memoList');
     memoListEl.innerHTML = '';
     const memoEntries = Object.entries(memos)
@@ -1396,7 +1486,6 @@
       });
     }
 
-    // 記録履歴（最新50件）
     const listEl = document.getElementById('historyList');
     listEl.innerHTML = '';
     records.slice().reverse().slice(0, 50).forEach(r => {
@@ -1456,7 +1545,6 @@
       selectedFormat = e.target.value;
     });
 
-    // 本数 1〜8
     const sesBar = document.getElementById('sessionBar');
     for (let i = 1; i <= 8; i++) {
       const b = document.createElement('button');
@@ -1471,7 +1559,6 @@
       sesBar.appendChild(b);
     }
 
-    // モチベーション
     const mBar = document.getElementById('motivBar');
     MOTIVATIONS.forEach(m => {
       const b = document.createElement('button');
@@ -1485,7 +1572,6 @@
       mBar.appendChild(b);
     });
 
-    // 自由メモ自動保存
     const memoInput = document.getElementById('memoInput');
     const memoStatus = document.getElementById('memoStatus');
     const commitMemo = () => {
@@ -1512,7 +1598,6 @@
       commitMemo();
     });
 
-    // アクションタグ
     const tagWrap = document.getElementById('actionTags');
     ACTIONS.forEach(act => {
       const c = document.createElement('button');
@@ -1543,7 +1628,6 @@
 
     document.getElementById('analysisScope').addEventListener('change', renderAnalysis);
 
-    // タブ切替
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -1553,7 +1637,6 @@
       });
     });
 
-    // CSV & JSON エクスポート
     document.getElementById('exportSummaryCsvBtn').addEventListener('click', () => {
       const summaries = buildSessionSummaries();
       const avg = calcPerSessionAverage(summaries);
