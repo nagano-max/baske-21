@@ -404,7 +404,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
     }
     .sheet-zone-name {
       font-size: 16px;
@@ -417,6 +417,15 @@
       padding: 2px 8px;
       border-radius: 999px;
       margin-left: 6px;
+    }
+    .sheet-sub {
+      font-size: 11px;
+      color: #7dd3fc;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
     .close-x {
       background: var(--card-2);
@@ -443,6 +452,7 @@
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      transition: all 0.1s;
     }
     .act-chip.active {
       background: var(--blue);
@@ -719,62 +729,7 @@
 
   <!-- タブ2：分析画面 -->
   <section id="tab-analysis" class="tab-view">
-    <div class="control-card">
-      <div class="row-flex">
-        <select id="analysisScope">
-          <option value="all">全期間（通算）</option>
-          <option value="today">選択中の日付のみ</option>
-          <option value="session">選択中の日付 × 本数のみ</option>
-        </select>
-      </div>
-    </div>
-    <div class="section-title"><span>エリア別シュート決定率（全21エリア）</span></div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>No.</th>
-            <th class="left">エリア名称</th>
-            <th class="left">コート位置</th>
-            <th class="left">シュート種別</th>
-            <th>成功</th>
-            <th>試投</th>
-            <th>確率</th>
-          </tr>
-        </thead>
-        <tbody id="zoneAnalysisBody"></tbody>
-      </table>
-    </div>
-
-    <div class="section-title"><span>アクション詳細別決定率</span></div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th class="left">アクション</th>
-            <th class="left">区分</th>
-            <th>成功</th>
-            <th>試投</th>
-            <th>確率</th>
-          </tr>
-        </thead>
-        <tbody id="actionAnalysisBody"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- タブ3：履歴・出力画面 -->
-  <section id="tab-history" class="tab-view">
-    <div class="section-title"><span>CSV出力・データバックアップ</span></div>
-    <div class="btn-grid">
-      <button class="action-btn primary" id="exportSummaryCsvBtn">📊 本数別サマリーCSV</button>
-      <button class="action-btn primary" id="exportDetailCsvBtn">📝 スタッツ明細CSV</button>
-      <button class="action-btn" id="exportJsonBtn">💾 JSONバックアップ</button>
-      <button class="action-btn" id="importJsonBtn">📂 JSON復元</button>
-    </div>
-    <input type="file" id="jsonFileInput" accept=".json" style="display:none" />
-
-    <div class="section-title"><span>本数別サマリー（1本あたり平均付き）</span></div>
+    <div class="section-title" style="margin-top:4px;"><span>本数別サマリー（1本あたり平均付き）</span></div>
     <div class="table-wrap">
       <table>
         <thead>
@@ -806,6 +761,62 @@
       </table>
     </div>
 
+    <div class="control-card">
+      <div class="row-flex">
+        <select id="analysisScope">
+          <option value="all">エリア・シチュエーション集計：全期間（通算）</option>
+          <option value="today">エリア・シチュエーション集計：選択中の日付のみ</option>
+          <option value="session">エリア・シチュエーション集計：選択中の日付 × 本数のみ</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-title"><span>エリア別シュート決定率（全21エリア）</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th class="left">エリア名称</th>
+            <th class="left">コート位置</th>
+            <th class="left">シュート種別</th>
+            <th>成功</th>
+            <th>試投</th>
+            <th>確率</th>
+          </tr>
+        </thead>
+        <tbody id="zoneAnalysisBody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title"><span>プレイシチュエーション別決定率（複数選択タグ別）</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="left">プレイシチュエーション</th>
+            <th class="left">区分</th>
+            <th>成功</th>
+            <th>試投</th>
+            <th>確率</th>
+          </tr>
+        </thead>
+        <tbody id="actionAnalysisBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- タブ3：履歴・出力画面 -->
+  <section id="tab-history" class="tab-view">
+    <div class="section-title" style="margin-top:4px;"><span>CSV出力・データバックアップ</span></div>
+    <div class="btn-grid">
+      <button class="action-btn primary" id="exportSummaryCsvBtn">📊 本数別サマリーCSV</button>
+      <button class="action-btn primary" id="exportDetailCsvBtn">📝 スタッツ明細CSV</button>
+      <button class="action-btn" id="exportJsonBtn">💾 JSONバックアップ</button>
+      <button class="action-btn" id="importJsonBtn">📂 JSON復元</button>
+    </div>
+    <input type="file" id="jsonFileInput" accept=".json" style="display:none" />
+
     <div class="section-title"><span>保存済みの自由メモ一覧</span></div>
     <div id="memoList"></div>
 
@@ -827,6 +838,10 @@
       </div>
       <button class="close-x" id="closeModalBtn">✕</button>
     </div>
+    <div class="sheet-sub">
+      <span>プレイシチュエーション（複数選択可）</span>
+      <span id="selectedActionsText">選択: 指定なし</span>
+    </div>
     <div class="action-tags" id="actionTags"></div>
     <div class="shot-choices">
       <button class="choice-btn choice-make" id="makeBtn">○ 成功</button>
@@ -846,7 +861,7 @@
   const STORAGE_KEY = 'baske21_v1_data';
   const MEMO_KEY = 'baske21_v1_memos';
 
-  // 21エリア定義（ご提示のエリア番号1〜21・名称・コート位置・シュート種別に完全一致）
+  // 21エリア定義（エリア番号1〜21・名称・コート位置・シュート種別）
   const ZONE_DEFS = [
     { id: 1,  name: '左ベースライン 3P',           short: '左B 3P',   pos: '左ベースライン', shotType: '3P',               pt: 3, sector: 'LB', ring: 3 },
     { id: 2,  name: '左ベースライン ロングツー',   short: '左B 長2',  pos: '左ベースライン', shotType: 'ロングツー',       pt: 2, sector: 'LB', ring: 2 },
@@ -881,11 +896,11 @@
     xMin: 14, xMax: 394,
     yMin: 14, yMax: 344,
     cx: 204, cy: 42,
-    radii: [36, 76, 115, 152], // R0=リング下, R1=ショート, R2=ミドル, R3=ロングツー(3Pライン)
-    aLB: 148, // 左ベースライン / 左45度 境界角
-    aLW: 110, // 左45度 / センター 境界角
-    aRW: 70,  // センター / 右45度 境界角
-    aRB: 32   // 右45度 / 右ベースライン 境界角
+    radii: [36, 76, 115, 152],
+    aLB: 148,
+    aLW: 110,
+    aRW: 70,
+    aRB: 32
   };
 
   function rad(deg) { return (deg * Math.PI) / 180; }
@@ -908,9 +923,8 @@
   function buildZoneGeometry(z) {
     const [R0, R1, R2, R3] = COURT.radii;
     const { cx, cy, xMin, xMax, yMin, yMax, aLB, aLW, aRW, aRB } = COURT;
-    const dyTop = yMin - cy; // -28
+    const dyTop = yMin - cy;
 
-    // 21: リング下
     if (z.sector === 'RIM') {
       const dx = Math.sqrt(R0 * R0 - dyTop * dyTop);
       const xL = +(cx - dx).toFixed(2);
@@ -922,7 +936,6 @@
       };
     }
 
-    // 中央3扇形（LW, CT, RW）
     if (z.sector === 'LW' || z.sector === 'CT' || z.sector === 'RW') {
       const [aStart, aEnd] = z.sector === 'LW' ? [aLW, aLB]
                            : z.sector === 'CT' ? [aRW, aLW]
@@ -942,7 +955,6 @@
           lx, ly
         };
       } else {
-        // 3P外側（R3からコート外周まで）
         const [p1x, p1y] = ptOnCircle(R3, aStart);
         const [p2x, p2y] = rayCourtEdge(aStart);
         const [p3x, p3y] = rayCourtEdge(aEnd);
@@ -958,7 +970,6 @@
       }
     }
 
-    // 左ベースライン（LB）
     if (z.sector === 'LB') {
       if (z.ring === 0 || z.ring === 1) {
         const rIn = COURT.radii[z.ring];
@@ -973,7 +984,6 @@
           lx, ly
         };
       } else if (z.ring === 2) {
-        // ロングツー（内側R2から3Pライン[x=cx-R3 + 180°〜148°円弧]まで）
         const xInTop = +(cx - Math.sqrt(R2 * R2 - dyTop * dyTop)).toFixed(2);
         const x3p = +(cx - R3).toFixed(2);
         const [pOutEndX, pOutEndY] = ptOnCircle(R3, aLB);
@@ -984,7 +994,6 @@
           lx, ly
         };
       } else {
-        // 左ベースライン 3P
         const x3p = +(cx - R3).toFixed(2);
         const [pInEndX, pInEndY] = ptOnCircle(R3, aLB);
         const [pEdgeX, pEdgeY] = rayCourtEdge(aLB);
@@ -996,7 +1005,6 @@
       }
     }
 
-    // 右ベースライン（RB）
     if (z.sector === 'RB') {
       if (z.ring === 0 || z.ring === 1) {
         const rIn = COURT.radii[z.ring];
@@ -1035,7 +1043,24 @@
 
   const ZONES = ZONE_DEFS.map(z => ({ ...z, ...buildZoneGeometry(z) }));
 
-  const ACTIONS = ['指定なし', 'ピック', 'オフボール', 'ドライブ', 'C&S', 'アイソ', '速攻', 'リバウンド', 'ステップB'];
+  // プレイシチュエーション一覧（新規5項目を追加）
+  const ACTIONS = [
+    '指定なし',
+    '1on1',
+    'ピック',
+    'オフボール',
+    'ドライブ',
+    'C&S',
+    'アイソ',
+    'カッティング',
+    'フレア',
+    'フェイダウェイ',
+    'ターンアラウンド',
+    'ステップB',
+    '速攻',
+    'リバウンド'
+  ];
+
   const BOX_STATS = [
     { key: 'REB', label: 'REB' },
     { key: 'AST', label: 'AST' },
@@ -1052,7 +1077,7 @@
   let selectedFormat = '5on5';
   let selectedMotivation = '普通';
   let activeZone = null;
-  let selectedAction = '指定なし';
+  let selectedActions = ['指定なし'];
   let memoSaveTimer = null;
 
   function getTodayStr() {
@@ -1065,6 +1090,17 @@
 
   function getSessionKey(dateStr = selectedDate, sesNum = selectedSession) {
     return `${dateStr}__${sesNum}`;
+  }
+
+  function getRecordActions(r) {
+    if (Array.isArray(r.actions) && r.actions.length > 0) {
+      return r.actions;
+    }
+    if (r.action && typeof r.action === 'string') {
+      const parts = r.action.split('・').map(s => s.trim()).filter(Boolean);
+      return parts.length > 0 ? parts : ['指定なし'];
+    }
+    return ['指定なし'];
   }
 
   function loadData() {
@@ -1267,7 +1303,6 @@
     document.getElementById('currentSessionSummary').textContent =
       `この本数: ${curPts}点 (${curFgm}/${curFga})`;
 
-    // 1. 21エリアの扇形・円弧パス描画
     ZONES.forEach(z => {
       const st = zoneStats[z.id] || { m: 0, a: 0 };
       let fill = z.pt === 3 ? '#1a253a' : (z.ring === -1 ? '#2c3d59' : '#223047');
@@ -1284,19 +1319,12 @@
       svg.appendChild(pathEl);
     });
 
-    // 2. コートの白線（外枠・ペイント・FTサークル・3Pアークがエリア境界と完全一致）
     const courtLines = [
-      // ハーフコート外枠
       { tag: 'rect', attrs: { x: 14, y: 14, width: 380, height: 330, class: 'court-line' } },
-      // ペイントエリア（制限区域）
       { tag: 'rect', attrs: { x: 150, y: 14, width: 108, height: 143, class: 'court-line-thin' } },
-      // フリースローサークル
       { tag: 'path', attrs: { d: 'M 162 157 A 42 42 0 0 0 246 157', class: 'court-line-thin' } },
-      // 3ポイントライン（ロングツーと3Pの境界線そのもの）
       { tag: 'path', attrs: { d: 'M 52 14 L 52 42 A 152 152 0 0 0 356 42 L 356 14', class: 'court-line' } },
-      // センターサークル
       { tag: 'path', attrs: { d: 'M 162 344 A 42 42 0 0 1 246 344', class: 'court-line-thin' } },
-      // バックボード
       { tag: 'line', attrs: { x1: 184, y1: 26, x2: 224, y2: 26, stroke: '#cbd5e1', 'stroke-width': '2.5' } }
     ];
     courtLines.forEach(item => {
@@ -1305,7 +1333,6 @@
       svg.appendChild(el);
     });
 
-    // ゴールリング
     const hoop = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     hoop.setAttribute('cx', 204);
     hoop.setAttribute('cy', 34);
@@ -1316,7 +1343,6 @@
     hoop.style.pointerEvents = 'none';
     svg.appendChild(hoop);
 
-    // 3. 各エリアのラベルと成功/試投数
     ZONES.forEach(z => {
       const st = zoneStats[z.id] || { m: 0, a: 0 };
 
@@ -1378,8 +1404,39 @@
     document.getElementById('memoStatus').textContent = '自動保存済';
   }
 
+  function syncActionChipsUI() {
+    const tagWrap = document.getElementById('actionTags');
+    tagWrap.querySelectorAll('.act-chip').forEach(el => {
+      const act = el.dataset.act;
+      if (selectedActions.includes(act)) {
+        el.classList.add('active');
+      } else {
+        el.classList.remove('active');
+      }
+    });
+    document.getElementById('selectedActionsText').textContent = `選択: ${selectedActions.join(' ＋ ')}`;
+  }
+
+  function toggleActionChip(act) {
+    if (act === '指定なし') {
+      selectedActions = ['指定なし'];
+    } else {
+      // 「指定なし」を外す
+      let next = selectedActions.filter(a => a !== '指定なし');
+      if (next.includes(act)) {
+        next = next.filter(a => a !== act);
+      } else {
+        next.push(act);
+      }
+      // すべて外れたら「指定なし」に戻す
+      selectedActions = next.length > 0 ? next : ['指定なし'];
+    }
+    syncActionChipsUI();
+  }
+
   function addShot(made) {
     if (!activeZone) return;
+    const actionsToSave = [...selectedActions];
     records.push({
       id: Date.now() + Math.random(),
       ts: new Date().toISOString(),
@@ -1391,7 +1448,8 @@
       zoneId: activeZone.id,
       zoneName: activeZone.name,
       pt: activeZone.pt,
-      action: selectedAction,
+      actions: actionsToSave,
+      action: actionsToSave.join('・'),
       made: made
     });
     saveData();
@@ -1433,6 +1491,7 @@
     activeZone = zone;
     document.getElementById('modalZoneName').textContent = `${zone.id}. ${zone.name}`;
     document.getElementById('modalZonePt').textContent = `${zone.pt}P (${zone.shotType})`;
+    syncActionChipsUI();
     document.getElementById('shotModal').classList.add('open');
   }
 
@@ -1441,51 +1500,8 @@
     activeZone = null;
   }
 
-  function renderAnalysis() {
-    const scope = document.getElementById('analysisScope').value;
-    let filtered = records.filter(r => r.type === 'shot');
-    if (scope === 'today') {
-      filtered = filtered.filter(r => r.date === selectedDate);
-    } else if (scope === 'session') {
-      filtered = filtered.filter(r => r.date === selectedDate && Number(r.session) === selectedSession);
-    }
-
-    const zBody = document.getElementById('zoneAnalysisBody');
-    zBody.innerHTML = '';
-    ZONES.forEach(z => {
-      const list = filtered.filter(r => Number(r.zoneId) === z.id);
-      const a = list.length;
-      const m = list.filter(r => r.made).length;
-      const pct = a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '-';
-      zBody.innerHTML += `<tr>
-        <td>${z.id}</td>
-        <td class="left">${z.name}</td>
-        <td class="left">${z.pos}</td>
-        <td class="left">${z.shotType}</td>
-        <td>${m}</td>
-        <td>${a}</td>
-        <td>${pct}</td>
-      </tr>`;
-    });
-
-    const aBody = document.getElementById('actionAnalysisBody');
-    aBody.innerHTML = '';
-    ACTIONS.forEach(act => {
-      const list = filtered.filter(r => (r.action || '指定なし') === act);
-      const a = list.length;
-      const m = list.filter(r => r.made).length;
-      const pct = a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '-';
-      aBody.innerHTML += `<tr>
-        <td class="left">${act}</td>
-        <td class="left">全エリア</td>
-        <td>${m}</td>
-        <td>${a}</td>
-        <td>${pct}</td>
-      </tr>`;
-    });
-  }
-
-  function renderHistoryAndSummary(summaries, avg) {
+  function renderAnalysis(summaries, avg) {
+    // 1. 本数別サマリー（分析タブへ移動）
     const sBody = document.getElementById('sessionSummaryBody');
     sBody.innerHTML = `
       <tr class="avg-row">
@@ -1542,6 +1558,51 @@
       </tr>`;
     });
 
+    // 2. エリア別・シチュエーション別集計
+    const scope = document.getElementById('analysisScope').value;
+    let filtered = records.filter(r => r.type === 'shot');
+    if (scope === 'today') {
+      filtered = filtered.filter(r => r.date === selectedDate);
+    } else if (scope === 'session') {
+      filtered = filtered.filter(r => r.date === selectedDate && Number(r.session) === selectedSession);
+    }
+
+    const zBody = document.getElementById('zoneAnalysisBody');
+    zBody.innerHTML = '';
+    ZONES.forEach(z => {
+      const list = filtered.filter(r => Number(r.zoneId) === z.id);
+      const a = list.length;
+      const m = list.filter(r => r.made).length;
+      const pct = a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '-';
+      zBody.innerHTML += `<tr>
+        <td>${z.id}</td>
+        <td class="left">${z.name}</td>
+        <td class="left">${z.pos}</td>
+        <td class="left">${z.shotType}</td>
+        <td>${m}</td>
+        <td>${a}</td>
+        <td>${pct}</td>
+      </tr>`;
+    });
+
+    const aBody = document.getElementById('actionAnalysisBody');
+    aBody.innerHTML = '';
+    ACTIONS.forEach(act => {
+      const list = filtered.filter(r => getRecordActions(r).includes(act));
+      const a = list.length;
+      const m = list.filter(r => r.made).length;
+      const pct = a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '-';
+      aBody.innerHTML += `<tr>
+        <td class="left">${act}</td>
+        <td class="left">全エリア</td>
+        <td>${m}</td>
+        <td>${a}</td>
+        <td>${pct}</td>
+      </tr>`;
+    });
+  }
+
+  function renderHistoryTab() {
     const memoListEl = document.getElementById('memoList');
     memoListEl.innerHTML = '';
     const memoEntries = Object.entries(memos)
@@ -1580,8 +1641,9 @@
       const zObj = ZONES.find(z => z.id === Number(r.zoneId));
       const zLabel = zObj ? zObj.name : r.zoneName;
       const ptLabel = zObj ? zObj.pt : r.pt;
+      const actLabel = getRecordActions(r).join('・');
       const desc = r.type === 'shot'
-        ? `${zLabel} (${ptLabel}P / ${r.action || '指定なし'}) → ${r.made ? '○成功' : '×失敗'}`
+        ? `${zLabel} (${ptLabel}P / ${actLabel}) → ${r.made ? '○成功' : '×失敗'}`
         : `${r.stat} +1`;
       const div = document.createElement('div');
       div.className = 'log-item';
@@ -1620,8 +1682,8 @@
     renderCourt();
     renderBoxButtons();
     syncMemoUI();
-    renderAnalysis();
-    renderHistoryAndSummary(summaries, avg);
+    renderAnalysis(summaries, avg);
+    renderHistoryTab();
   }
 
   function initUI() {
@@ -1677,7 +1739,8 @@
       memoStatus.textContent = '自動保存済';
       const summaries = buildSessionSummaries();
       const avg = calcPerSessionAverage(summaries);
-      renderHistoryAndSummary(summaries, avg);
+      renderAnalysis(summaries, avg);
+      renderHistoryTab();
     };
     memoInput.addEventListener('input', () => {
       memoStatus.textContent = '保存中...';
@@ -1689,16 +1752,14 @@
       commitMemo();
     });
 
+    // プレイシチュエーションチップ生成（複数選択対応）
     const tagWrap = document.getElementById('actionTags');
     ACTIONS.forEach(act => {
       const c = document.createElement('button');
-      c.className = 'act-chip' + (act === selectedAction ? ' active' : '');
+      c.className = 'act-chip' + (selectedActions.includes(act) ? ' active' : '');
+      c.dataset.act = act;
       c.textContent = act;
-      c.addEventListener('click', () => {
-        selectedAction = act;
-        tagWrap.querySelectorAll('.act-chip').forEach(el => el.classList.remove('active'));
-        c.classList.add('active');
-      });
+      c.addEventListener('click', () => toggleActionChip(act));
       tagWrap.appendChild(c);
     });
 
@@ -1717,7 +1778,11 @@
       showToast('直前の操作を取り消しました');
     });
 
-    document.getElementById('analysisScope').addEventListener('change', renderAnalysis);
+    document.getElementById('analysisScope').addEventListener('change', () => {
+      const summaries = buildSessionSummaries();
+      const avg = calcPerSessionAverage(summaries);
+      renderAnalysis(summaries, avg);
+    });
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1746,7 +1811,7 @@
     });
 
     document.getElementById('exportDetailCsvBtn').addEventListener('click', () => {
-      const header = ['日付','本数','形式','モチベーション','種別','エリア番号','エリア名称','コート位置','シュート種別','得点区分','アクション','結果','自由メモ'];
+      const header = ['日付','本数','形式','モチベーション','種別','エリア番号','エリア名称','コート位置','シュート種別','得点区分','プレイシチュエーション','結果','自由メモ'];
       const rows = records.map(r => {
         const zObj = ZONES.find(z => z.id === Number(r.zoneId));
         return [
@@ -1757,7 +1822,7 @@
           zObj ? zObj.pos : '-',
           zObj ? zObj.shotType : '-',
           zObj ? `${zObj.pt}P` : (r.pt ? `${r.pt}P` : '-'),
-          r.action || '-',
+          r.type === 'shot' ? getRecordActions(r).join('・') : '-',
           r.type === 'shot' ? (r.made ? '成功' : '失敗') : '+1',
           memos[getSessionKey(r.date, r.session)] || ''
         ];
