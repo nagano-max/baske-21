@@ -81,7 +81,7 @@
     .tab-view { display: none; }
     .tab-view.active { display: block; }
 
-    /* 通算1本あたり平均バー */
+    /* 通算平均 ⇄ 通算合計バー */
     .avg-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -89,6 +89,10 @@
       padding: 8px 10px;
       margin-bottom: 8px;
       user-select: none;
+      transition: border-color 0.15s;
+    }
+    .avg-card.total-mode {
+      border-color: rgba(56, 189, 248, 0.45);
     }
     .avg-header {
       display: flex;
@@ -96,6 +100,7 @@
       align-items: center;
       margin-bottom: 6px;
       font-size: 11px;
+      gap: 6px;
     }
     .avg-badge {
       background: var(--accent-soft);
@@ -104,10 +109,40 @@
       font-weight: 700;
       padding: 2px 7px;
       border-radius: 6px;
+      white-space: nowrap;
+    }
+    .avg-card.total-mode .avg-badge {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .avg-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     .avg-count {
       color: var(--muted);
       font-weight: 600;
+      white-space: nowrap;
+    }
+    .mode-toggle-btn {
+      background: var(--card-2);
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mode-toggle-btn:active {
+      transform: scale(0.96);
+    }
+    .avg-card.total-mode .mode-toggle-btn {
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
     }
     .avg-grid-top {
       display: grid;
@@ -131,6 +166,10 @@
       background: rgba(249, 115, 22, 0.14);
       border-color: rgba(249, 115, 22, 0.45);
     }
+    .avg-card.total-mode .avg-cell.pts {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
     .avg-label {
       font-size: 9px;
       color: var(--muted);
@@ -147,6 +186,9 @@
     .avg-cell.pts .avg-val {
       color: #fb923c;
       font-size: 15px;
+    }
+    .avg-card.total-mode .avg-cell.pts .avg-val {
+      color: #38bdf8;
     }
     .avg-sub {
       font-size: 9px;
@@ -629,17 +671,20 @@
 <div class="container">
   <!-- タブ1：記録画面 -->
   <section id="tab-record" class="tab-view active">
-    <!-- 通算平均（1本あたり） -->
-    <div class="avg-card">
+    <!-- 通算平均 ⇄ 通算合計バー -->
+    <div id="topSummaryCard" class="avg-card">
       <div class="avg-header">
-        <span class="avg-badge">📊 通算平均（1本あたり）</span>
-        <span id="avgSessionCount" class="avg-count">対象: 0本</span>
+        <span id="topModeBadge" class="avg-badge">📊 通算平均（1本あたり）</span>
+        <div class="avg-header-right">
+          <span id="avgSessionCount" class="avg-count">対象: 0本</span>
+          <button id="toggleTopModeBtn" class="mode-toggle-btn" type="button">⇄ 合計表示へ</button>
+        </div>
       </div>
       <div class="avg-grid-top">
         <div class="avg-cell pts">
           <div class="avg-label">得点 (PTS)</div>
           <div id="avgPts" class="avg-val">0.00</div>
-          <div class="avg-sub">1本平均</div>
+          <div id="avgPtsSub" class="avg-sub">1本平均</div>
         </div>
         <div class="avg-cell">
           <div class="avg-label">FG (成功/試投)</div>
@@ -1043,7 +1088,7 @@
 
   const ZONES = ZONE_DEFS.map(z => ({ ...z, ...buildZoneGeometry(z) }));
 
-  // プレイシチュエーション一覧（新規5項目を追加）
+  // プレイシチュエーション一覧
   const ACTIONS = [
     '指定なし',
     '1on1',
@@ -1079,6 +1124,7 @@
   let activeZone = null;
   let selectedActions = ['指定なし'];
   let memoSaveTimer = null;
+  let topStatsMode = 'avg'; // 'avg'（通算平均） | 'total'（通算合計）
 
   function getTodayStr() {
     const d = new Date();
@@ -1218,17 +1264,8 @@
     return list;
   }
 
-  function calcPerSessionAverage(summaries) {
+  function calcOverallStats(summaries) {
     const n = summaries.length;
-    if (n === 0) {
-      return {
-        count: 0, pts: '0.00',
-        fgm: '0.00', fga: '0.00', fgPct: '0.0%',
-        p2m: '0.00', p2a: '0.00', p2Pct: '0.0%',
-        p3m: '0.00', p3a: '0.00', p3Pct: '0.0%',
-        REB: '0.00', AST: '0.00', STL: '0.00', TO: '0.00', CHG: '0.00'
-      };
-    }
     const sum = summaries.reduce((acc, s) => {
       acc.pts += s.pts;
       acc.fgm += s.fgm; acc.fga += s.fga;
@@ -1240,7 +1277,14 @@
     }, { pts:0, fgm:0, fga:0, p2m:0, p2a:0, p3m:0, p3a:0, REB:0, AST:0, STL:0, TO:0, CHG:0 });
 
     const pct = (m, a) => a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '0.0%';
-    return {
+
+    const avg = n === 0 ? {
+      count: 0, pts: '0.00',
+      fgm: '0.00', fga: '0.00', fgPct: '0.0%',
+      p2m: '0.00', p2a: '0.00', p2Pct: '0.0%',
+      p3m: '0.00', p3a: '0.00', p3Pct: '0.0%',
+      REB: '0.00', AST: '0.00', STL: '0.00', TO: '0.00', CHG: '0.00'
+    } : {
       count: n,
       pts: (sum.pts / n).toFixed(2),
       fgm: (sum.fgm / n).toFixed(2),
@@ -1258,22 +1302,56 @@
       TO: (sum.TO / n).toFixed(2),
       CHG: (sum.CHG / n).toFixed(2)
     };
+
+    const total = {
+      count: n,
+      pts: String(sum.pts),
+      fgm: String(sum.fgm),
+      fga: String(sum.fga),
+      fgPct: pct(sum.fgm, sum.fga),
+      p2m: String(sum.p2m),
+      p2a: String(sum.p2a),
+      p2Pct: pct(sum.p2m, sum.p2a),
+      p3m: String(sum.p3m),
+      p3a: String(sum.p3a),
+      p3Pct: pct(sum.p3m, sum.p3a),
+      REB: String(sum.REB),
+      AST: String(sum.AST),
+      STL: String(sum.STL),
+      TO: String(sum.TO),
+      CHG: String(sum.CHG)
+    };
+
+    return { avg, total };
   }
 
-  function renderTopAverage(avg) {
-    document.getElementById('avgSessionCount').textContent = `対象: ${avg.count}本`;
-    document.getElementById('avgPts').textContent = avg.pts;
-    document.getElementById('avgFg').textContent = `${avg.fgm}/${avg.fga}`;
-    document.getElementById('avgFgPct').textContent = avg.fgPct;
-    document.getElementById('avg2p').textContent = `${avg.p2m}/${avg.p2a}`;
-    document.getElementById('avg2pPct').textContent = avg.p2Pct;
-    document.getElementById('avg3p').textContent = `${avg.p3m}/${avg.p3a}`;
-    document.getElementById('avg3pPct').textContent = avg.p3Pct;
-    document.getElementById('avgReb').textContent = avg.REB;
-    document.getElementById('avgAst').textContent = avg.AST;
-    document.getElementById('avgStl').textContent = avg.STL;
-    document.getElementById('avgTo').textContent = avg.TO;
-    document.getElementById('avgChg').textContent = avg.CHG;
+  function renderTopBar(stats) {
+    const card = document.getElementById('topSummaryCard');
+    const badge = document.getElementById('topModeBadge');
+    const toggleBtn = document.getElementById('toggleTopModeBtn');
+    const ptsSub = document.getElementById('avgPtsSub');
+
+    const isTotal = topStatsMode === 'total';
+    const data = isTotal ? stats.total : stats.avg;
+
+    card.classList.toggle('total-mode', isTotal);
+    badge.textContent = isTotal ? '🏆 通算合計（TOTAL）' : '📊 通算平均（1本あたり）';
+    toggleBtn.textContent = isTotal ? '⇄ 平均表示へ' : '⇄ 合計表示へ';
+    ptsSub.textContent = isTotal ? '全期間合計' : '1本平均';
+
+    document.getElementById('avgSessionCount').textContent = `対象: ${data.count}本`;
+    document.getElementById('avgPts').textContent = data.pts;
+    document.getElementById('avgFg').textContent = `${data.fgm}/${data.fga}`;
+    document.getElementById('avgFgPct').textContent = data.fgPct;
+    document.getElementById('avg2p').textContent = `${data.p2m}/${data.p2a}`;
+    document.getElementById('avg2pPct').textContent = data.p2Pct;
+    document.getElementById('avg3p').textContent = `${data.p3m}/${data.p3a}`;
+    document.getElementById('avg3pPct').textContent = data.p3Pct;
+    document.getElementById('avgReb').textContent = data.REB;
+    document.getElementById('avgAst').textContent = data.AST;
+    document.getElementById('avgStl').textContent = data.STL;
+    document.getElementById('avgTo').textContent = data.TO;
+    document.getElementById('avgChg').textContent = data.CHG;
   }
 
   function renderCourt() {
@@ -1421,14 +1499,12 @@
     if (act === '指定なし') {
       selectedActions = ['指定なし'];
     } else {
-      // 「指定なし」を外す
       let next = selectedActions.filter(a => a !== '指定なし');
       if (next.includes(act)) {
         next = next.filter(a => a !== act);
       } else {
         next.push(act);
       }
-      // すべて外れたら「指定なし」に戻す
       selectedActions = next.length > 0 ? next : ['指定なし'];
     }
     syncActionChipsUI();
@@ -1501,7 +1577,6 @@
   }
 
   function renderAnalysis(summaries, avg) {
-    // 1. 本数別サマリー（分析タブへ移動）
     const sBody = document.getElementById('sessionSummaryBody');
     sBody.innerHTML = `
       <tr class="avg-row">
@@ -1558,7 +1633,6 @@
       </tr>`;
     });
 
-    // 2. エリア別・シチュエーション別集計
     const scope = document.getElementById('analysisScope').value;
     let filtered = records.filter(r => r.type === 'shot');
     if (scope === 'today') {
@@ -1677,16 +1751,24 @@
   function refreshAll() {
     document.getElementById('undoBtn').disabled = records.length === 0;
     const summaries = buildSessionSummaries();
-    const avg = calcPerSessionAverage(summaries);
-    renderTopAverage(avg);
+    const overall = calcOverallStats(summaries);
+    renderTopBar(overall);
     renderCourt();
     renderBoxButtons();
     syncMemoUI();
-    renderAnalysis(summaries, avg);
+    renderAnalysis(summaries, overall.avg);
     renderHistoryTab();
   }
 
   function initUI() {
+    // 通算平均 ⇄ 通算合計 切替ボタン
+    document.getElementById('toggleTopModeBtn').addEventListener('click', () => {
+      topStatsMode = topStatsMode === 'avg' ? 'total' : 'avg';
+      const summaries = buildSessionSummaries();
+      const overall = calcOverallStats(summaries);
+      renderTopBar(overall);
+    });
+
     const dateInput = document.getElementById('dateInput');
     dateInput.value = selectedDate;
     dateInput.addEventListener('change', e => {
@@ -1738,8 +1820,8 @@
       saveMemos();
       memoStatus.textContent = '自動保存済';
       const summaries = buildSessionSummaries();
-      const avg = calcPerSessionAverage(summaries);
-      renderAnalysis(summaries, avg);
+      const overall = calcOverallStats(summaries);
+      renderAnalysis(summaries, overall.avg);
       renderHistoryTab();
     };
     memoInput.addEventListener('input', () => {
@@ -1752,7 +1834,6 @@
       commitMemo();
     });
 
-    // プレイシチュエーションチップ生成（複数選択対応）
     const tagWrap = document.getElementById('actionTags');
     ACTIONS.forEach(act => {
       const c = document.createElement('button');
@@ -1780,8 +1861,8 @@
 
     document.getElementById('analysisScope').addEventListener('change', () => {
       const summaries = buildSessionSummaries();
-      const avg = calcPerSessionAverage(summaries);
-      renderAnalysis(summaries, avg);
+      const overall = calcOverallStats(summaries);
+      renderAnalysis(summaries, overall.avg);
     });
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -1795,7 +1876,8 @@
 
     document.getElementById('exportSummaryCsvBtn').addEventListener('click', () => {
       const summaries = buildSessionSummaries();
-      const avg = calcPerSessionAverage(summaries);
+      const overall = calcOverallStats(summaries);
+      const avg = overall.avg;
       const header = ['通番','日付','本数','形式','主なエリア','得点(PTS)','FG成功','FG試投','FG%','2P成功','2P試投','2P%','3P成功','3P試投','3P%','REB','AST','STL','TO','CHG','自由メモ'];
       const avgRow = ['平均','1本あたり','-','-','-',avg.pts,avg.fgm,avg.fga,avg.fgPct,avg.p2m,avg.p2a,avg.p2Pct,avg.p3m,avg.p3a,avg.p3Pct,avg.REB,avg.AST,avg.STL,avg.TO,avg.CHG,''];
       const pct = (m, a) => a > 0 ? ((m / a) * 100).toFixed(1) + '%' : '0.0%';
